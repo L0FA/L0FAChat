@@ -7,6 +7,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createClient } from "@libsql/client";
 import { io as conectar } from "socket.io-client";
+import { formatearMensaje } from "../src/utils/formatearMensaje.js";
+
+// 0. El texto de un mensaje no puede inyectar HTML (antes un <img onerror> corría en toda la sala)
+{
+    const ataque = formatearMensaje('<img src=x onerror="alert(1)"> "hola"', "ana");
+    assert.ok(!ataque.includes("<img"), "debe escapar etiquetas");
+    assert.ok(ataque.includes("&lt;img") && ataque.includes("&quot;"), "debe mostrarlas como texto");
+    const link = formatearMensaje("mirá https://x.com/@beto?a=1&b=2 @ana", "ana");
+    assert.ok(link.includes('href="https://x.com/@beto?a=1&amp;b=2"'), "la @ de la URL no debe romper el link");
+    assert.ok(link.includes("<mark") && link.includes("@ana</mark>"), "debe resaltar la mención propia");
+    assert.ok(!formatearMensaje("javascript:alert(1)", "ana").includes("<a"), "solo linkea http(s)");
+}
 
 const dir = mkdtempSync(join(tmpdir(), "l0fachat-"));
 const DB_URL = `file:${join(dir, "test.db").replaceAll("\\", "/")}`;
@@ -67,7 +79,7 @@ try {
 
     ana.close();
     beto.close();
-    console.log("smoke: ok (4 verificaciones)");
+    console.log("smoke: ok (5 verificaciones)");
 } finally {
     db.close();
     const cerrado = new Promise((ok) => server.once("exit", ok));

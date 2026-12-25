@@ -1,12 +1,7 @@
 import React from "react";
 import { useChat } from "../hooks/useChat";
 import { MusicCard } from "./MusicPanel";
-
-function linkify(text) {
-    if (!text) return "";
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    return text.replace(urlRegex, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 underline transition-colors">$1</a>');
-}
+import { formatearMensaje } from "../utils/formatearMensaje";
 
 function getUserColor(username) {
     let hash = 0;
@@ -17,15 +12,7 @@ function getUserColor(username) {
     return `hsl(${h}, 70%, 60%)`;
 }
 
-function highlightMentions(text, currentUser) {
-    if (!text) return "";
-    return text.replace(/@(\w+)/g, (match, u) => {
-        const isMe = u === currentUser;
-        return `<span class="${isMe ? "text-pink-400 font-bold bg-pink-500/10 rounded px-1" : "text-indigo-400 font-bold"}">${match}</span>`;
-    });
-}
-
-function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsList = [], socket, userAvatar: propAvatar, isUserAdmin = false, theme = "default", onUserClick, highlightedMessageId, onReplyClick }) {
+function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsList = [], socket, userAvatar: propAvatar, isUserAdmin = false, onUserClick, highlightedMessageId, onReplyClick }) {
     const { setReplyingTo } = useChat();
     const isMe = message.user === currentUser;
     const isAdmin = adminsList.includes(message.user);
@@ -38,8 +25,8 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
     const msgRef = React.useRef(null);
 
     const userAvatar = propAvatar || message.senderAvatar;
-    const isLightTheme = ["default", "retro", "ocean", "forest", "rosa", "minimal"].includes(theme);
-    const textClass = isLightTheme ? "text-gray-900" : "text-white drop-shadow-md";
+
+
     const isHighlighted = highlightedMessageId === message.id;
 
     React.useEffect(() => {
@@ -50,7 +37,7 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
         }
     }, [isHighlighted]);
 
-    const timestampClass = isLightTheme ? "text-gray-700 font-medium drop-shadow-sm" : "text-white/70 font-medium";
+
 
     const handleContextMenu = (e) => {
         e.preventDefault();
@@ -101,7 +88,7 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
     const renderContent = () => {
         if (message.type === "image") {
             return (
-                <div className="mt-1 overflow-hidden rounded-xl border border-white/10 shadow-inner">
+                <div className="mt-1 overflow-hidden rounded-xl border border-linea">
                     <img 
                         src={message.content} 
                         alt="Imagen enviada" 
@@ -113,7 +100,7 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
         }
         if (message.type === "video") {
             return (
-                <div className="mt-1 overflow-hidden rounded-xl border border-white/10 shadow-inner bg-black/20">
+                <div className="mt-1 overflow-hidden rounded-xl border border-linea bg-black/20">
                     <video src={message.content} controls className="max-w-full h-auto" />
                 </div>
             );
@@ -136,10 +123,10 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
             return <MusicCard song={message.content} onPlay={onPlayMusic} />;
         }
         
-        const htmlContent = highlightMentions(linkify(message.content), currentUser);
+        const htmlContent = formatearMensaje(message.content, currentUser);
         return (
             <p 
-                className={`text-[1rem] leading-relaxed wrap-break-word whitespace-pre-wrap ${textClass}`}
+                className={`text-[1rem] leading-relaxed wrap-break-word whitespace-pre-wrap`}
                 dangerouslySetInnerHTML={{ __html: htmlContent }}
             />
         );
@@ -167,7 +154,7 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
                         style={{ color: userColor }}
                     >
                         {message.user}
-                        {isAdmin && <span className="bg-indigo-500/20 text-indigo-400 px-1.5 py-0.5 rounded-md text-[0.6rem] uppercase tracking-wider">Admin</span>}
+                        {isAdmin && <span className="rounded-md bg-campo px-1.5 py-0.5 text-[0.65rem] font-medium text-acento">admin</span>}
                     </span>
                 </div>
             )}
@@ -176,19 +163,19 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
                 {(message.replyToUser || message.replyToContent) && (
                     <div 
                         onClick={() => onReplyClick?.(message.replyToId)}
-                        className={`mb-2 p-2 rounded-lg border-l-4 text-[0.8rem] italic truncate cursor-pointer hover:opacity-100 transition ${isLightTheme ? "bg-gray-100/80 border-indigo-500/70 text-gray-700" : "bg-black/20 border-indigo-500/50 text-white/80"}`}
+                        className="mb-2 cursor-pointer truncate rounded-lg border-l-4 border-current bg-black/15 p-2 text-[0.8rem] opacity-80 transition-opacity hover:opacity-100"
                     >
-                        <span className={`font-bold not-italic block mb-0.5 ${isLightTheme ? "text-indigo-600" : ""}`}>@{message.replyToUser || "Usuario"}</span>
+                        <span className="mb-0.5 block font-semibold">@{message.replyToUser || "Usuario"}</span>
                         {message.replyToContent || message.replyToText || "Mensaje"}
                     </div>
                 )}
                 
                 {renderContent()}
                 
-                <div className={`flex items-center justify-end gap-2 mt-1.5 text-[0.7rem] ${timestampClass}`}>
+                <div className="mt-1.5 flex items-center justify-end gap-2 text-[0.7rem] opacity-70">
                     <span>{new Date(message.timestamp).toLocaleDateString([], { day: '2-digit', month: '2-digit' })} {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                     {isMe && (
-                        <span className="text-indigo-400 font-bold">✓✓</span>
+                        <span aria-label="Enviado">✓✓</span>
                     )}
                 </div>
 
@@ -196,7 +183,7 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
                 <div className={`absolute top-0 ${isMe ? "-left-10" : "-right-10"} opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col gap-1`}>
                     <button 
                         onClick={handleReply}
-                        className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/70 transition-colors"
+                        aria-label="Responder" className="superficie p-1.5 text-suave transition-colors hover:text-texto"
                         title="Responder"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 17 4 12 9 7"></polyline><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg>
@@ -205,21 +192,21 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
 
                 {/* Menú contextual (click derecho) */}
                 {showMenu && (
-                    <div ref={menuRef} className={`absolute top-0 z-50 bg-gray-900/95 border border-white/20 rounded-lg shadow-xl py-1 min-w-[140px] ${menuPosition === "left" ? "right-0" : "left-0"}`}>
-                        <button onClick={() => { setShowMenu(false); setShowReactions(true); }} className="w-full text-left px-3 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white transition-colors">😀 Reaccionar</button>
+                    <div ref={menuRef} className={`superficie-fuerte absolute top-0 z-50 min-w-[150px] py-1 text-texto ${menuPosition === "left" ? "right-0" : "left-0"}`}>
+                        <button onClick={() => { setShowMenu(false); setShowReactions(true); }} className="w-full px-3 py-2 text-left text-sm transition-colors hover:bg-campo">😀 Reaccionar</button>
                         {canEdit && (
-                            <button onClick={handleEdit} className="w-full text-left px-3 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white transition-colors">✏️ Editar</button>
+                            <button onClick={handleEdit} className="w-full px-3 py-2 text-left text-sm transition-colors hover:bg-campo">✏️ Editar</button>
                         )}
-                        <button onClick={handleDelete} className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-white/10 hover:text-red-300 transition-colors">🗑️ Eliminar</button>
-                        <button onClick={handleReply} className="w-full text-left px-3 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white transition-colors">↩️ Responder</button>
+                        <button onClick={handleDelete} className="w-full px-3 py-2 text-left text-sm text-red-400 transition-colors hover:bg-campo">🗑️ Eliminar</button>
+                        <button onClick={handleReply} className="w-full px-3 py-2 text-left text-sm transition-colors hover:bg-campo">↩️ Responder</button>
                     </div>
                 )}
 
                 {/* Panel de reacciones */}
                 {showReactions && (
-                    <div className="absolute bottom-full mb-1 z-50 bg-gray-900/95 border border-white/20 rounded-lg shadow-xl py-1 flex gap-1">
+                    <div className="superficie-fuerte absolute bottom-full z-50 mb-1 flex gap-1 p-1">
                         {reactions.map(emoji => (
-                            <button key={emoji} onClick={() => handleAddReaction(emoji)} className="p-1.5 hover:bg-white/10 rounded transition text-lg">{emoji}</button>
+                            <button key={emoji} onClick={() => handleAddReaction(emoji)} className="rounded-ui p-1.5 text-lg transition-colors hover:bg-campo">{emoji}</button>
                         ))}
                     </div>
                 )}
