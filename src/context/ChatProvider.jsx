@@ -1,9 +1,18 @@
 import { useState, useCallback } from "react";
 import { ChatContext } from "./ChatContext";
 
+// Antes la contraseña se guardaba en texto plano en el navegador: se borra de los que la tengan
+localStorage.removeItem("UserPassword");
+
+// Token de sesión: en localStorage con "Recordar sesión", en sessionStorage (se borra al cerrar) si no
+const leer = (k) => localStorage.getItem(k) || sessionStorage.getItem(k);
+const borrarSesion = () => ["chat-token", "NombreUsuario"].forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+
 export function ChatProvider({ children }) {
-    const [user, setUser] = useState(() => localStorage.getItem("NombreUsuario") || "");
-    const [password, setPassword] = useState(() => localStorage.getItem("UserPassword") || "");
+    const [user, setUser] = useState(() => (leer("chat-token") ? leer("NombreUsuario") || "" : ""));
+    // { token } para una sesión guardada, o { nombre, password, modo, claveAdmin } al entrar o registrarse
+    const [credenciales, setCredenciales] = useState(() => (leer("chat-token") ? { token: leer("chat-token") } : null));
+    const [errorAcceso, setErrorAcceso] = useState(null);
     const [avatar, setAvatar] = useState(() => localStorage.getItem("UserAvatar") || "😀");
     const [messages, setMessages] = useState([]);
     const [theme, setTheme] = useState(() => localStorage.getItem("chat-theme") || "default");
@@ -123,37 +132,56 @@ export function ChatProvider({ children }) {
         }
     }, [currentRoom]);
 
-    const login = useCallback((nombre, password = "") => {
-        localStorage.setItem("NombreUsuario", nombre);
-        localStorage.setItem("UserPassword", password);
+    const login = useCallback(({ nombre, password, modo = "entrar", claveAdmin, recordar = false }) => {
+        localStorage.setItem("RememberMe", recordar ? "true" : "false");
+        if (typeof nombre !== "string") return; // protección: siempre llega un objeto con nombre
+        sessionStorage.setItem("login-nombre", nombre);
         const savedAvatar = localStorage.getItem("UserAvatar") || "😀";
-        console.log("🔐 Login - cargando avatar desde localStorage:", savedAvatar.startsWith("data:image") ? "SÍ (imagen)" : "NO (emoji)");
+        setErrorAcceso(null);
+        setCredenciales({ nombre, password, modo, claveAdmin, avatar: savedAvatar });
         setUser(nombre);
-        setPassword(password);
         setAvatar(savedAvatar);
         // NO cargar sala automáticamente - esperar a que el usuario elija
         setCurrentRoom(null);
         localStorage.setItem("currentRoom", "");
     }, []);
 
-    const updateProfile = useCallback((nombre, nuevoAvatar) => {
-        if (nombre) {
-            localStorage.setItem("NombreUsuario", nombre);
-            setUser(nombre);
-        }
-        if (nuevoAvatar !== undefined) {
-            if (nuevoAvatar === "" || nuevoAvatar.startsWith("data:image")) {
-                setAvatar(nuevoAvatar);
-                localStorage.setItem("UserAvatar", nuevoAvatar);
-            }
-        }
+    // El server confirmó la cuenta: se guarda el token (nunca la contraseña) y el nombre tal como figura en la base
+    const sesionIniciada = useCallback(({ user: nombre, token }) => {
+        setUser(nombre);
+        if (!token) return;
+        const store = localStorage.getItem("RememberMe") === "true" ? localStorage : sessionStorage;
+        store.setItem("chat-token", token);
+        store.setItem("NombreUsuario", nombre);
+    }, []);
+
+    const accesoRechazado = useCallback((motivo) => {
+        if (motivo === "sesion-vencida") borrarSesion();
+        setCredenciales(null);
+        setUser("");
+        setErrorAcceso(motivo);
+    }, []);
+
+    const logout = useCallback(() => {
+        borrarSesion();
+        setCredenciales(null);
+        setUser("");
+        setMessages([]);
+        setCurrentRoom(null);
+    }, []);
+
+    // El nombre es la cuenta: el perfil solo cambia el avatar (emoji o foto)
+    const updateProfile = useCallback((nuevoAvatar) => {
+        if (typeof nuevoAvatar !== "string") return;
+        setAvatar(nuevoAvatar);
+        localStorage.setItem("UserAvatar", nuevoAvatar);
     }, []);
 
     const clearMessages = useCallback(() => setMessages([]), []);
 
     return (
         <ChatContext.Provider value={{
-            user, password, login, avatar, updateProfile,
+            user, credenciales, login, logout, sesionIniciada, accesoRechazado, errorAcceso, avatar, updateProfile,
             messages, setMessages, setBatchMessages, clearMessages, addMessage, prependMessages, updateMessage, removeMessage, updateReaction,
             theme, changeTheme, estilo, changeEstilo, previewTheme, setPreviewTheme,
             connectedUsers, setConnectedUsers: handleSetConnectedUsers,

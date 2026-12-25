@@ -17,8 +17,8 @@ import Settings from "./Settings";
 import UserInfoModal from "./UserInfoModal";
 
 export default function Chat() {
-    const { user, password, avatar, messages, prependMessages, typingUsers, lightboxSrc, setLightboxSrc, currentRoom, connectedUsers, setConnectedUsers, addUserRoom, adminsList, setAdminsList } = useChat();
-    const { socket } = useSocket(user, password);
+    const { user, credenciales, sesionIniciada, accesoRechazado, avatar, messages, prependMessages, typingUsers, lightboxSrc, setLightboxSrc, currentRoom, connectedUsers, setConnectedUsers, addUserRoom, adminsList, setAdminsList } = useChat();
+    const { socket } = useSocket(credenciales, { onSesion: sesionIniciada, onRechazo: accesoRechazado });
 
     const { historialListo, hasMore, loadOlder } = useMessages(socket, currentRoom);
     const { onType, stopTyping } = useTyping(socket);

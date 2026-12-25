@@ -1,17 +1,27 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
 
-export function useSocket(nombreUsuario, password = "") {
-    // La conexión se abre en un efecto y se cierra al desmontar o cambiar de usuario. Antes se creaba en un
-    // useMemo: StrictMode (dev) abría dos sockets y los mensajes quedaban repartidos, y el viejo nunca se cerraba.
+// credenciales: { token } o { nombre, password, modo, claveAdmin } (ver server/modules/auth.js).
+// onSesion recibe { user, avatar, isAdmin, token? }; onRechazo recibe el motivo si el server no deja entrar.
+export function useSocket(credenciales, { onSesion, onRechazo } = {}) {
+    // La conexión se abre en un efecto y se cierra al desmontar o cambiar de credenciales (en dev,
+    // StrictMode monta dos veces: con useMemo quedaban dos sockets y los mensajes se repartían).
     const [socket, setSocket] = useState(null);
+    const [connected, setConnected] = useState(false);
+    const [isAdmin, setIsAdmin] = useState(false);
+    const [loginData, setLoginData] = useState(null);
+    // Los callbacks van por ref: cambiar de función no debe reabrir la conexión
+    const callbacks = useRef({ onSesion, onRechazo });
     useEffect(() => {
-        if (!nombreUsuario) return;
-        console.log("🔌 [SOCKET] Conectando a:", SOCKET_URL, "con usuario:", nombreUsuario);
+        callbacks.current = { onSesion, onRechazo };
+    });
+
+    useEffect(() => {
+        if (!credenciales) return;
         const s = io(SOCKET_URL, {
-            auth: { NombreUsuario: nombreUsuario, password },
+            auth: credenciales,
             transports: ["polling", "websocket"],
             reconnection: true,
             reconnectionAttempts: 10,
@@ -20,56 +30,30 @@ export function useSocket(nombreUsuario, password = "") {
             timeout: 20000,
             forceNew: true,
         });
+
+        s.on("connect", () => setConnected(true));
+        s.on("disconnect", () => setConnected(false));
+        s.on("connect_error", (err) => {
+            // Rechazo del middleware de cuentas: el cliente no reintenta solo; se vuelve al login con el motivo
+            if (err.data?.motivo) callbacks.current.onRechazo?.(err.data.motivo);
+            else console.error("🔌 [SOCKET] Error de conexión:", err.message);
+        });
+        s.on("Error", (data) => console.error("Socket error:", data?.message));
+        s.on("Login Exitoso", (data) => {
+            // Desde acá las reconexiones (cortes de red) usan el token y no vuelven a mandar la contraseña
+            if (data.token) s.auth = { token: data.token };
+            setLoginData(data);
+            setIsAdmin(Boolean(data.isAdmin));
+            callbacks.current.onSesion?.(data);
+        });
+
         // Conectarse a un sistema externo (el server) es justo lo que resuelve un efecto
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setSocket(s);
         return () => {
             s.disconnect();
             setSocket(null);
         };
-    }, [nombreUsuario, password]);
-
-    const [connected, setConnected] = useState(false);
-    const [isAdmin, setIsAdmin] = useState(false);
-    const [loginData, setLoginData] = useState(null);
-
-    useEffect(() => {
-        if (!socket) return;
-
-        socket.on("connect", () => {
-            console.log("🔌 [SOCKET] Conectado!", socket.id);
-            setConnected(true);
-        });
-        socket.on("disconnect", () => {
-            console.log("🔌 [SOCKET] Desconectado!");
-            setConnected(false);
-        });
-        socket.on("connect_error", (err) => {
-            console.error("🔌 [SOCKET] Error de conexión:", err.message);
-        });
-        socket.on("Error", (data) => {
-            console.error("Socket error:", data.message);
-            alert(data.message);
-        });
-        socket.on("Admin Password Required", (data) => {
-            console.log("🔐 [SOCKET] Admin Password Required:", data);
-            alert(data.message);
-        });
-        socket.on("Login Exitoso", (data) => {
-            console.log("🔌 [SOCKET] Login Exitoso - data recibida:", data);
-            setLoginData(data);
-            setIsAdmin(data.isAdmin || false);
-        });
-
-        return () => {
-            socket.off("connect");
-            socket.off("disconnect");
-            socket.off("connect_error");
-            socket.off("Error");
-            socket.off("Admin Password Required");
-            socket.off("Login Exitoso");
-        };
-    }, [socket]);
+    }, [credenciales]);
 
     return { socket, connected, isAdmin, loginData };
 }

@@ -43,10 +43,16 @@ Sin Turso, usá una base SQLite local: `DB_URL=file:local.db` (se crea sola al a
 | --- | --- |
 | `DB_URL` / `DB_TOKEN` | Turso en producción, o `file:local.db` en local (sin token) |
 | `ADMINS` | Nombres de admin, separados por coma |
+| `ADMIN_CLAIM_KEY` | Clave (8+ caracteres) que pide el registro de un nombre de `ADMINS`. Sin ella nadie puede reclamar un nombre de admin |
+| `CORS_ORIGINS` | Dominios extra que pueden abrir el chat (además de lofachat.portfolioslf.com), separados por coma |
 | `GIPHY_API_KEY` / `TENOR_API_KEY` | Búsqueda de GIFs (con cualquiera alcanza; sin ninguna, el panel queda vacío) |
 | `PORT` | Puerto del server (por defecto 3000) |
 
 Las claves van solo en `.env` o en el panel del hosting: el repo es público.
+
+## 🔑 Cuentas
+
+Cada persona entra con nombre y contraseña (scrypt). El navegador guarda solo un token de sesión (30 días con "Recordar sesión"), nunca la contraseña. Los nombres de antes de las cuentas quedan libres hasta que alguien los reclama desde "Crear cuenta"; los de `ADMINS` piden además `ADMIN_CLAIM_KEY`. Cinco intentos fallidos bloquean ese nombre desde esa conexión por 10 minutos.
 
 ## ✅ Pruebas
 

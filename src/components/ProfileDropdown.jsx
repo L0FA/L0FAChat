@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useChat } from "../hooks/useChat";
-import { LogOut, Pencil } from "lucide-react";
+import { KeyRound, LogOut, Pencil } from "lucide-react";
 
 const AVATAR_OPTIONS = [
     "😀", "😎", "🤓", "🥳", "😇", "🤠", "😺", "🦊", "🐶", "🐼",
@@ -9,11 +9,12 @@ const AVATAR_OPTIONS = [
 ];
 
 export default function ProfileDropdown({ isAdmin = false, socket = null }) {
-    const { user, avatar, updateProfile } = useChat();
+    const { user, avatar, updateProfile, logout } = useChat();
     const [open, setOpen] = useState(false);
     const [visible, setVisible] = useState(false);
     const [editMode, setEditMode] = useState(false);
-    const [newName, setNewName] = useState(user);
+    const [pass, setPass] = useState({ actual: "", nueva: "", repetir: "" });
+    const [avisoPass, setAvisoPass] = useState(null);
     const [newAvatar, setNewAvatar] = useState(avatar);
     const [avatarMode, setAvatarMode] = useState("emoji");
     const fileInputRef = useRef(null);
@@ -23,7 +24,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
         if (open) {
             setTimeout(() => {
                 setVisible(true);
-                setNewName(user);
+
                 setNewAvatar(avatar || "😀");
             }, 0);
         }
@@ -45,7 +46,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
     }, [open]);
 
     const handleSave = () => {
-        updateProfile(newName.trim() || "Invitado", newAvatar);
+        updateProfile(newAvatar);
         
         // Enviar avatar al servidor SIEMPRE (si hay un socket)
         if (socket && newAvatar) {
@@ -60,19 +61,27 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
         setEditMode(false);
     };
 
+    // Salir invalida el token en el server; si no responde en 1,5 s, se cierra igual en este dispositivo
     const handleLogout = () => {
-        localStorage.removeItem("NombreUsuario");
-        localStorage.removeItem("UserAvatar");
-        localStorage.removeItem("chat-theme");
-        localStorage.removeItem("chat-custom-theme");
-        localStorage.removeItem("currentRoom");
-        localStorage.removeItem("user-is-admin");
-        localStorage.removeItem("connected-users");
-        localStorage.removeItem("admins-list");
-        localStorage.removeItem("user-rooms");
-        window.location.reload();
+        const cerrar = () => { logout(); handleClose(); };
+        if (!socket?.connected) return cerrar();
+        const t = setTimeout(cerrar, 1500);
+        socket.emit("Cerrar Sesión", {}, () => { clearTimeout(t); cerrar(); });
     };
 
+    const cambiarPassword = (e) => {
+        e.preventDefault();
+        if (pass.nueva.length < 8) return setAvisoPass({ tipo: "error", texto: "La nueva contraseña tiene que tener al menos 8 caracteres." });
+        if (pass.nueva !== pass.repetir) return setAvisoPass({ tipo: "error", texto: "Las contraseñas nuevas no coinciden." });
+        socket?.emit("Cambiar Contraseña", { actual: pass.actual, nueva: pass.nueva }, (res) => {
+            if (res?.status === "ok") {
+                setPass({ actual: "", nueva: "", repetir: "" });
+                setAvisoPass({ tipo: "ok", texto: "Listo: contraseña cambiada. Se cerraron tus otras sesiones." });
+            } else {
+                setAvisoPass({ tipo: "error", texto: res?.motivo === "credenciales" ? "La contraseña actual no es correcta." : "No pudimos cambiarla. Probá de nuevo." });
+            }
+        });
+    };
     const currentAvatar = avatar || "😀";
     const isCurrentImageAvatar = currentAvatar.startsWith("data:image");
 
@@ -129,7 +138,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                                     onClick={() => setEditMode(true)}
                                     className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-ui bg-campo px-3 py-2 text-sm font-medium transition-colors hover:bg-acento hover:text-sobre-acento"
                                 >
-                                    <Pencil size={14} aria-hidden="true" /> Editar perfil
+                                    <Pencil size={14} aria-hidden="true" /> Cambiar avatar
                                 </button>
                                 <button
                                     onClick={handleLogout}
@@ -138,20 +147,36 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                                     <LogOut size={14} aria-hidden="true" /> Salir
                                 </button>
                             </div>
+
+                            <details className="group rounded-ui border border-linea" onToggle={() => setAvisoPass(null)}>
+                                <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-medium transition-colors hover:text-acento">
+                                    <KeyRound size={14} aria-hidden="true" /> Cambiar contraseña
+                                </summary>
+                                <form onSubmit={cambiarPassword} className="entrar-subir flex flex-col gap-2 px-3 pb-3">
+                                    {[["actual", "Contraseña actual", "current-password"], ["nueva", "Nueva (al menos 8 caracteres)", "new-password"], ["repetir", "Repetí la nueva", "new-password"]].map(([k, label, ac]) => (
+                                        <input
+                                            key={k}
+                                            type="password"
+                                            aria-label={label}
+                                            placeholder={label}
+                                            autoComplete={ac}
+                                            value={pass[k]}
+                                            onChange={(e) => setPass((p) => ({ ...p, [k]: e.target.value }))}
+                                            className="w-full rounded-ui border border-linea bg-campo px-3 py-2 text-sm text-texto placeholder:text-suave focus:border-acento focus:outline-none"
+                                        />
+                                    ))}
+                                    {avisoPass && (
+                                        <p role="status" className={`text-xs ${avisoPass.tipo === "ok" ? "text-acento" : "text-red-400"}`}>{avisoPass.texto}</p>
+                                    )}
+                                    <button type="submit" className="rounded-ui bg-acento py-2 text-sm font-semibold text-sobre-acento transition-opacity hover:opacity-90">
+                                        Guardar contraseña
+                                    </button>
+                                </form>
+                            </details>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-4">
                             <p className="text-texto text-sm font-bold"><Pencil size={14} aria-hidden="true" /> Editar perfil</p>
-                            <div className="flex flex-col gap-2">
-                                <label className="text-suave text-xs">Tu apodo</label>
-                                <input
-                                    type="text"
-                                    value={newName}
-                                    onChange={(e) => setNewName(e.target.value)}
-                                    placeholder="Cómo te van a ver"
-                                    className="w-full px-3 py-2 rounded-lg border border-linea bg-campo text-texto placeholder:text-suave text-sm focus:outline-none focus:border-acento"
-                                />
-                            </div>
                             <div className="flex flex-col gap-2">
                                 <label className="text-suave text-xs">Tu avatar</label>
                                 <div className="flex gap-2 mb-2">

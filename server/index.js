@@ -9,7 +9,7 @@ import { Server } from "socket.io";
 import { createServer } from "node:http";
 
 import { initDatabase, db } from "./modules/database.js";
-import { setupAuth } from "./modules/auth.js";
+import { autenticar, setupAuth } from "./modules/auth.js";
 import { setupRooms } from "./modules/rooms.js";
 import { setupMessages } from "./modules/messages.js";
 import { setupMusic } from "./modules/music.js";
@@ -37,6 +37,9 @@ const io = new Server(server, {
 });
 
 const connectedUsers = new Map();
+
+// Toda conexión pasa por la autenticación: sin cuenta válida el socket no llega a "connection"
+io.use(autenticar);
 
 io.on("connection", async (socket) => {
     console.log("🔌 Cliente conectado:", socket.id);

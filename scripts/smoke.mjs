@@ -27,7 +27,7 @@ const URL = `http://localhost:${PORT}`;
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const server = spawn(process.execPath, ["server/index.js"], {
-    env: { ...process.env, PORT, DB_URL, DB_TOKEN: "", GIPHY_API_KEY: "", TENOR_API_KEY: "", ADMINS: "" },
+    env: { ...process.env, PORT, DB_URL, DB_TOKEN: "", GIPHY_API_KEY: "", TENOR_API_KEY: "", ADMINS: "jefa", ADMIN_CLAIM_KEY: "clave-de-prueba-123" },
     stdio: ["ignore", "pipe", "inherit"],
 });
 await new Promise((ok, mal) => {
@@ -35,12 +35,19 @@ await new Promise((ok, mal) => {
     server.on("exit", (c) => mal(new Error(`el server terminó con código ${c}`)));
 });
 
-const usuario = (nombre) =>
+// Conecta con las credenciales dadas: resuelve { socket, login } si entra, o { motivo } si el server lo rechaza
+const conectarCon = (auth) =>
     new Promise((ok) => {
-        const s = conectar(URL, { auth: { NombreUsuario: nombre }, transports: ["websocket"] });
-        s.on("Login Exitoso", () => ok(s));
+        const s = conectar(URL, { auth, transports: ["websocket"], reconnection: false });
+        s.on("Login Exitoso", (login) => ok({ socket: s, login }));
+        s.on("connect_error", (e) => { s.close(); ok({ motivo: e.data?.motivo ?? e.message }); });
     });
-const enviar = (s, payload) => new Promise((ok) => s.emit("Mensaje en Chat", { room: "sala-global", ...payload }, ok));
+const PASS = "contraseña-segura";
+const usuario = async (nombre) => {
+    const r = await conectarCon({ nombre, password: PASS, modo: "registro" });
+    assert.ok(r.socket, `no pudo registrar a ${nombre}: ${r.motivo}`);
+    return r.socket;
+};const enviar = (s, payload) => new Promise((ok) => s.emit("Mensaje en Chat", { room: "sala-global", ...payload }, ok));
 const db = createClient({ url: DB_URL });
 const existe = async (id) => (await db.execute({ sql: "SELECT 1 FROM Mensajes WHERE id = ?", args: [id] })).rows.length > 0;
 
@@ -73,13 +80,33 @@ try {
     assert.equal(avisoFalso, false, "no debe avisar un borrado que no ocurrió");
     assert.equal(await existe(normal), true);
 
+    // 5. Cuentas: el registro devuelve un token que sirve para volver a entrar sin contraseña
+    const reg = await conectarCon({ nombre: "cami", password: PASS, modo: "registro" });
+    assert.ok(reg.login?.token, "el registro debe devolver un token de sesión");
+    const porToken = await conectarCon({ token: reg.login.token });
+    assert.equal(porToken.login?.user, "cami", "el token debe identificar a la cuenta");
+    assert.equal(porToken.login?.token, undefined, "con token no se emite uno nuevo");
+    reg.socket.close(); porToken.socket.close();
+    assert.equal((await conectarCon({ nombre: "CAMI", password: PASS, modo: "registro" })).motivo, "nombre-en-uso", "mayúsculas no hacen otra cuenta");
+    assert.equal((await conectarCon({ nombre: "cami", password: "otra-cosa-123", modo: "entrar" })).motivo, "credenciales");
+    assert.equal((await conectarCon({ nombre: "nadie", password: PASS, modo: "entrar" })).motivo, "sin-cuenta");
+    assert.equal((await conectarCon({})).motivo, "nombre-invalido", "sin credenciales no se conecta");
+    assert.equal((await conectarCon({ token: "x".repeat(43) })).motivo, "sesion-vencida");
+    for (let i = 0; i < 4; i++) await conectarCon({ nombre: "cami", password: "mal-" + i + "-xxxx", modo: "entrar" });
+    assert.equal((await conectarCon({ nombre: "cami", password: PASS, modo: "entrar" })).motivo, "demasiados-intentos", "5 fallos bloquean");
+    // Nombre de admin: solo con ADMIN_CLAIM_KEY
+    assert.equal((await conectarCon({ nombre: "Jefa", password: PASS, modo: "registro" })).motivo, "requiere-clave-admin");
+    const jefa = await conectarCon({ nombre: "Jefa", password: PASS, modo: "registro", claveAdmin: "clave-de-prueba-123" });
+    assert.equal(jefa.login?.isAdmin, true, "con la clave se crea la cuenta admin");
+    jefa.socket.close();
+
     // 4. Sin claves de GIFs, el endpoint responde vacío en vez de fallar
     const gifs = await (await fetch(`${URL}/api/giphy/trending`)).json();
     assert.deepEqual(gifs, { data: [] });
 
     ana.close();
     beto.close();
-    console.log("smoke: ok (5 verificaciones)");
+    console.log("smoke: ok (6 grupos de verificaciones)");
 } finally {
     db.close();
     const cerrado = new Promise((ok) => server.once("exit", ok));
