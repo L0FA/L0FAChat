@@ -82,19 +82,19 @@ export default function SplashScreen() {
             
             <div className="relative z-10 flex flex-col items-center">
                 <div className="text-5xl mb-4 animate-bounce">💬</div>
-                <h1 className="text-3xl font-bold text-white mb-6">L0FAChat</h1>
+                <h1 className="text-3xl font-bold text-texto mb-6">L0FAChat</h1>
                 
-                <div className="w-48 h-1 bg-white/20 rounded-full overflow-hidden mb-6">
+                <div className="w-48 h-1 bg-campo rounded-full overflow-hidden mb-6">
                     <div 
-                        className="h-full bg-pink-400 transition-all duration-300 rounded-full"
+                        className="h-full bg-acento transition-all duration-300 rounded-full"
                         style={{ width: `${Math.min(progress, 100)}%` }}
                     />
                 </div>
                 
-                <p className="text-white/40 text-xs">
+                <p className="text-suave text-xs">
                     © 2025 L0FAChat. Todos los derechos reservados.
                 </p>
-                <p className="text-white/20 text-[10px] mt-1">
+                <p className="text-suave text-[10px] mt-1">
                     Version 1.0.0
                 </p>
             </div>

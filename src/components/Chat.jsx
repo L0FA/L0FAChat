@@ -3,7 +3,7 @@ import { useChat } from "../hooks/useChat";
 import { useSocket } from "../hooks/useSocket";
 import { useMessages } from "../hooks/useMessages";
 import { useTyping } from "../hooks/useTyping";
-import { useTheme } from "../hooks/useTheme";
+import { ArrowDown, ArrowUp, MessagesSquare, Music2, Phone, Settings as SettingsIcon } from "lucide-react";
 import Message from "./Message";
 import MessageInput from "./MessageInput";
 import ThemeSelector from "./ThemeSelector";
@@ -19,11 +19,9 @@ import UserInfoModal from "./UserInfoModal";
 export default function Chat() {
     const { user, password, avatar, messages, prependMessages, typingUsers, lightboxSrc, setLightboxSrc, currentRoom, connectedUsers, setConnectedUsers, addUserRoom, adminsList, setAdminsList } = useChat();
     const { socket } = useSocket(user, password);
-    const { theme } = useTheme();
-    
+
     const { historialListo, hasMore, loadOlder } = useMessages(socket, currentRoom);
     const { onType, stopTyping } = useTyping(socket);
-    const [scrolled, setScrolled] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
     const [userIsAdminFlag, setUserIsAdminFlag] = useState(() => localStorage.getItem("user-is-admin") === "true");
     const [selectedUserInfo, setSelectedUserInfo] = useState(null);
@@ -49,17 +47,8 @@ export default function Chat() {
         }
     }, [unreadCount]);
 
-    // Función para obtener colores de contraste según el tema
-    const getNavbarButtonStyle = () => {
-        if (scrolled) {
-            return "bg-white/90 border-gray-200 text-gray-800";
-        }
-        const lightThemes = ["rosa", "minimal", "retro", "ocean", "forest"];
-        if (lightThemes.includes(theme)) {
-            return "bg-black/50 border-white/30 text-white backdrop-blur-sm";
-        }
-        return "bg-white/20 border-white/30 text-white backdrop-blur-sm";
-    };
+    // Botones de la barra: toman color y forma del tema y del estilo (tokens), sin listas de temas a mano
+    const iconBtn = "superficie flex size-9 shrink-0 items-center justify-center text-texto transition-colors hover:border-acento hover:text-acento cursor-pointer";
 
     const handleUserClick = (username) => {
         if (!socket) return;
@@ -240,7 +229,6 @@ export default function Chat() {
         const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
         setIsAtBottom(atBottom);
         if (atBottom) setShowScrollBtn(false);
-        setScrolled(el.scrollTop > 10);
         
         if (socket && messages.length > 0) {
             const visibleMessages = Array.from(el.querySelectorAll('[id^="msg-"]'));
@@ -281,67 +269,52 @@ export default function Chat() {
             style={{ height: "var(--app-height, 100dvh)" }}
         >
             {/* Header */}
-            <div
-                className={`flex items-center justify-between px-3 py-2 z-20 shrink-0 transition-all duration-300 ${
-                    scrolled
-                        ? "bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm"
-                        : "bg-transparent border-b border-transparent"
-                }`}
+            <header
+                className="z-20 flex shrink-0 items-center justify-between gap-2 px-3 py-2"
                 style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
             >
-                {/* Logo + estado */}
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                     <ProfileDropdown isAdmin={userIsAdminFlag || adminsList.includes(user)} socket={socket} />
-                    <RoomSelector scrolled={scrolled} socket={socket} isUserAdmin={userIsAdminFlag} />
+                    <RoomSelector socket={socket} isUserAdmin={userIsAdminFlag} />
                 </div>
 
-                {/* Botones */}
                 <div className="flex items-center gap-1.5">
                     <UsersPanel onUserClick={handleUserClick} />
-                    <VideoCall 
-                        socket={socket} 
-                        callTrigger={callTrigger}
-                    />
-                    <button 
-                        onClick={() => setCallTrigger(t => t + 1)}
-                        className={`w-8 h-8 flex items-center justify-center rounded-full text-sm hover:scale-105 transition cursor-pointer border ${getNavbarButtonStyle()}`}
-                    >
-                        📞
+                    <VideoCall socket={socket} callTrigger={callTrigger} />
+                    <button onClick={() => setCallTrigger((t) => t + 1)} aria-label="Llamar a la sala" className={iconBtn}>
+                        <Phone size={16} />
                     </button>
-                    <button
-                        onClick={() => setShowMusicApp(p => !p)}
-                        className={`w-8 h-8 flex items-center justify-center rounded-full text-sm hover:scale-105 transition cursor-pointer border ${getNavbarButtonStyle()}`}
-                    >
-                        🎵
+                    <button onClick={() => setShowMusicApp((p) => !p)} aria-label="Música" aria-pressed={showMusicApp} className={iconBtn}>
+                        <Music2 size={16} />
                     </button>
-                    <button
-                        onClick={() => setShowSettings(p => !p)}
-                        className={`w-8 h-8 flex items-center justify-center rounded-full text-sm hover:scale-105 transition cursor-pointer border ${getNavbarButtonStyle()}`}
-                    >
-                        ⚙️
+                    <button onClick={() => setShowSettings((p) => !p)} aria-label="Ajustes" aria-pressed={showSettings} className={iconBtn}>
+                        <SettingsIcon size={16} />
                     </button>
-                    <ThemeSelector scrolled={scrolled} />
+                    <ThemeSelector />
                 </div>
-            </div>
+            </header>
 
             {/* Mensajes */}
             <div
                 ref={mensajesRef}
                 onScroll={handleScroll}
-                className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-1"
+                className="flex flex-1 flex-col overflow-y-auto px-3 py-2"
                 style={{ overscrollBehavior: "contain" }}
             >
+                {/* mt-auto apila los mensajes desde abajo, como en cualquier chat */}
+                <div className="mx-auto mt-auto flex w-full max-w-3xl flex-col gap-1">
                 {!currentRoom && (
-                    <div className="flex flex-col items-center justify-center py-10 gap-3">
-                        <p className="text-white/70 text-lg">💬 Elegí una sala para empezar</p>
-                        <p className="text-white/40 text-sm">Usá el selector de salas ↑</p>
+                    <div className="superficie mx-auto mb-[20vh] flex max-w-sm flex-col items-center gap-3 px-8 py-8 text-center">
+                        <MessagesSquare size={28} className="text-acento" aria-hidden="true" />
+                        <p className="text-lg font-semibold">Elegí una sala para empezar</p>
+                        <p className="text-sm text-suave">Abrí el selector de salas, arriba a la izquierda, o creá una nueva para tu grupo.</p>
                     </div>
                 )}
 
                 {currentRoom && !historialListo && messages.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-10 gap-3">
-                        <div className="w-10 h-10 border-4 border-pink-400 border-t-transparent rounded-full animate-spin"/>
-                        <p className="text-white/50 text-sm">Cargando mensajes...</p>
+                    <div className="mb-[20vh] flex flex-col items-center gap-3" role="status">
+                        <div className="size-8 animate-spin rounded-full border-[3px] border-acento border-t-transparent" />
+                        <p className="text-sm text-suave">Cargando mensajes…</p>
                     </div>
                 )}
 
@@ -350,9 +323,10 @@ export default function Chat() {
                         <button
                             onClick={handleLoadOlder}
                             disabled={loadingOlder}
-                            className="text-sm bg-black/10 hover:bg-black/20 px-4 py-1.5 rounded-full transition disabled:opacity-50 cursor-pointer"
+                            className="superficie flex cursor-pointer items-center gap-1.5 px-4 py-1.5 text-sm text-suave transition-colors hover:text-texto disabled:opacity-50"
                         >
-                            {loadingOlder ? "Cargando..." : "⬆️ Cargar mensajes anteriores"}
+                            <ArrowUp size={14} aria-hidden="true" />
+                            {loadingOlder ? "Cargando…" : "Ver mensajes anteriores"}
                         </button>
                     </div>
                 )}
@@ -368,7 +342,6 @@ export default function Chat() {
                         userAvatar={msg.user === user ? avatar : (msg.senderAvatar || null)}
                         adminsList={adminsList}
                         isUserAdmin={userIsAdminFlag}
-                        theme={theme}
                         onUserClick={handleUserClick}
                         highlightedMessageId={highlightedMessageId}
                         onReplyClick={handleReplyClick}
@@ -376,26 +349,27 @@ export default function Chat() {
                 ))}
 
                 {typingUsers.filter(u => u !== user).length > 0 && (
-                    <div className="flex items-center gap-2 px-3 py-2 w-fit">
-                        <div className="flex gap-1">
-                            <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:0ms]"/>
-                            <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:150ms]"/>
-                            <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:300ms]"/>
+                    <div className="flex w-fit items-center gap-2 px-3 py-2" role="status">
+                        <div className="flex gap-1" aria-hidden="true">
+                            <span className="size-1.5 animate-bounce rounded-full bg-suave [animation-delay:0ms]" />
+                            <span className="size-1.5 animate-bounce rounded-full bg-suave [animation-delay:150ms]" />
+                            <span className="size-1.5 animate-bounce rounded-full bg-suave [animation-delay:300ms]" />
                         </div>
-                        <span className="text-xs text-gray-400 italic">
+                        <span className="text-xs text-suave">
                             {typingUsers.filter(u => u !== user).join(", ")} está escribiendo
                         </span>
                     </div>
                 )}
                 <div ref={bottomRef} />
+                </div>
             </div>
 
             {showScrollBtn && (
                 <button
                     onClick={scrollToBottom}
-                    className="fixed bottom-24 right-4 bg-black/70 text-white text-sm px-4 py-2 rounded-full shadow-lg z-30 flex items-center gap-2 hover:bg-black/90 transition cursor-pointer"
+                    className="fixed bottom-24 left-1/2 z-30 flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full bg-acento px-4 py-2 text-sm font-medium text-sobre-acento shadow-lg transition-transform hover:scale-105"
                 >
-                    ⬇️ <span>Mensajes nuevos</span>
+                    <ArrowDown size={14} aria-hidden="true" /> Mensajes nuevos
                 </button>
             )}
 

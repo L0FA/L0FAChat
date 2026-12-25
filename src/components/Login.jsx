@@ -68,43 +68,55 @@ export default function Login() {
         login(nombre, password);
     };
 
+    const campo = "w-full rounded-ui border border-linea bg-campo px-4 py-2.5 text-base text-texto placeholder:text-suave transition-colors focus:border-acento focus:outline-none sm:text-sm";
+
     return (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" style={{ height: "100dvh" }}>
-            <div className="bg-white rounded-2xl p-6 sm:p-8 flex flex-col gap-4 w-full max-w-sm shadow-2xl">
-                <h2 className="text-xl font-bold text-center text-gray-800">💬 L0FAChat</h2>
-                <p className="text-sm text-gray-500 text-center">Ingresá tu nombre para entrar al chat</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ height: "100dvh" }}>
+            <main className="superficie-fuerte flex w-full max-w-sm flex-col gap-6 p-7 sm:p-8">
+                <header className="flex flex-col gap-1.5">
+                    <h1 className="text-2xl font-bold tracking-tight">L0FAChat</h1>
+                    <p className="text-sm text-suave">Salas para charlar y escuchar música en grupo, en tiempo real.</p>
+                </header>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-                    <input
-                        type="text"
-                        value={input}
-                        onChange={handleInputChange}
-                        placeholder="Tu nombre..."
-                        autoFocus
-                        className="border border-gray-200 rounded-xl px-4 py-2 text-base sm:text-sm focus:outline-none focus:border-pink-400 transition w-full bg-white text-gray-900"
-                    />
-                    {isAdmin && (
+                    <label className="flex flex-col gap-1.5 text-sm font-medium">
+                        Tu nombre
                         <input
-                            type="password"
-                            value={password}
-                            onChange={e => setPassword(e.target.value)}
-                            placeholder="Contraseña de admin..."
-                            className="border border-gray-200 rounded-xl px-4 py-2 text-base sm:text-sm focus:outline-none focus:border-pink-400 transition w-full bg-white text-gray-900"
+                            type="text"
+                            value={input}
+                            onChange={handleInputChange}
+                            placeholder="Cómo te van a ver los demás"
+                            autoComplete="username"
+                            autoFocus
+                            className={campo}
                         />
+                    </label>
+                    {/* Hoy solo lo piden los admins; con las cuentas (etapa 2) pasa a ser para todos */}
+                    {isAdmin && (
+                        <label className="flex flex-col gap-1.5 text-sm font-medium">
+                            Contraseña
+                            <input
+                                type="password"
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                autoComplete="current-password"
+                                className={campo}
+                            />
+                        </label>
                     )}
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-suave">
                         <input
                             type="checkbox"
                             checked={rememberMe}
                             onChange={e => setRememberMe(e.target.checked)}
-                            className="w-4 h-4 text-pink-400 rounded"
+                            className="size-4 accent-[var(--acento)]"
                         />
-                        <span className="text-sm text-gray-600">Recordar sesión</span>
+                        Recordar sesión en este dispositivo
                     </label>
-                    <button type="submit" className="bg-pink-400 hover:bg-pink-500 text-white font-bold py-2 rounded-xl transition">
-                        Entrar →
+                    <button type="submit" className="mt-2 rounded-ui bg-acento py-2.5 font-semibold text-sobre-acento transition-opacity hover:opacity-90">
+                        Entrar al chat
                     </button>
                 </form>
-            </div>
+            </main>
         </div>
     );
 }

@@ -85,20 +85,20 @@ export default function ActiveCallPanel({
             onTouchMove={onDrag}
             onTouchEnd={onDragEnd}
         >
-            <div className={`bg-[#1e1e1e] border border-white/20 rounded-2xl p-3 shadow-xl ${isFullscreen ? 'h-full flex flex-col' : ''}`}>
+            <div className={`superficie-fuerte p-3 ${isFullscreen ? 'h-full flex flex-col' : ''}`}>
                 {/* Header */}
                 <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                         <span className="w-3 h-3 bg-green-500 rounded-full animate-pulse"/>
-                        <span className="text-white text-sm">{remoteUser}</span>
-                        <span className="text-white/50 text-xs">• {fmt(callDuration)}</span>
+                        <span className="text-texto text-sm">{remoteUser}</span>
+                        <span className="text-suave text-xs">• {fmt(callDuration)}</span>
                     </div>
                     
                     {/* Botón screen share (solo video) */}
                     {callType === "video" && (
                         <button
                             onClick={onToggleScreenShare}
-                            className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${isScreenSharing ? "bg-green-500" : "bg-white/10 hover:bg-white/20"}`}
+                            className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${isScreenSharing ? "bg-green-500" : "bg-campo hover:bg-campo"}`}
                             title={isScreenSharing ? "Dejar de compartir" : "Compartir pantalla"}
                         >
                             🖥️
@@ -108,7 +108,7 @@ export default function ActiveCallPanel({
                     {/* Botón fullscreen */}
                     <button
                         onClick={onToggleFullscreen}
-                        className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs"
+                        className="w-7 h-7 rounded-full bg-campo hover:bg-campo flex items-center justify-center text-xs"
                         title={isFullscreen ? "Minimizar" : "Fullscreen"}
                     >
                         {isFullscreen ? "🔲" : "⛶"}

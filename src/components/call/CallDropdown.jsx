@@ -28,19 +28,19 @@ export default function CallDropdown({ show, onClose, onCall }) {
                 className="absolute inset-0 bg-black/40" 
                 onClick={onClose}
             />
-            <div className="absolute bottom-24 left-1/2 -translate-x-1/2 bg-[#1e1e1e] border border-white/20 rounded-2xl p-4 shadow-2xl min-w-72 animate-scale-in">
+            <div className="absolute bottom-24 left-1/2 -translate-x-1/2 superficie-fuerte p-4 min-w-72 animate-scale-in">
                 <div className="flex justify-between items-center mb-3">
-                    <span className="text-white font-bold">📞 Llamar</span>
+                    <span className="text-texto font-bold">📞 Llamar</span>
                     <button 
                         onClick={onClose}
-                        className="text-white/50 hover:text-white"
+                        className="text-suave hover:text-texto"
                     >
                         ✕
                     </button>
                 </div>
                 
                 {otherUsers.length === 0 ? (
-                    <div className="text-white/30 text-sm text-center py-4">No hay usuarios disponibles</div>
+                    <div className="text-suave text-sm text-center py-4">No hay usuarios disponibles</div>
                 ) : (
                     <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
                         {otherUsers.map(u => {
@@ -49,13 +49,13 @@ export default function CallDropdown({ show, onClose, onCall }) {
                             const isImage = avatar && avatar.startsWith("data:image");
                             
                             return (
-                                <div key={nombre} className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 transition">
+                                <div key={nombre} className="flex items-center gap-3 p-2 rounded-xl hover:bg-campo transition">
                                     {isImage ? (
                                         <img src={avatar} alt="" className="w-10 h-10 rounded-full object-cover" />
                                     ) : (
-                                        <div className="w-10 h-10 rounded-full bg-pink-400 flex items-center justify-center text-xl">😀</div>
+                                        <div className="w-10 h-10 rounded-full bg-acento flex items-center justify-center text-xl">😀</div>
                                     )}
-                                    <span className="flex-1 text-white font-medium truncate">{nombre}</span>
+                                    <span className="flex-1 text-texto font-medium truncate">{nombre}</span>
                                     <div className="flex gap-1">
                                         <button
                                             onClick={() => onCall(nombre, "audio")}

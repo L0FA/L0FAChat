@@ -79,21 +79,21 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => open ? handleClose() : setOpen(true)}
-                className="flex items-center gap-2 px-2 py-1.5 rounded-full hover:bg-white/10 transition cursor-pointer"
+                className="flex items-center gap-2 px-2 py-1.5 rounded-full hover:bg-campo transition cursor-pointer"
             >
                 {isCurrentImageAvatar ? (
                     <img src={currentAvatar} alt="Avatar" className="w-8 h-8 rounded-full object-cover shadow" />
                 ) : (
-                    <div className="w-8 h-8 rounded-full bg-pink-400 flex items-center justify-center text-lg shadow">
+                    <div className="w-8 h-8 rounded-full bg-acento flex items-center justify-center text-lg shadow">
                         {currentAvatar}
                     </div>
                 )}
                 <div className="text-left">
-                    <p className={`text-xs font-bold ${open ? "text-white" : "text-white drop-shadow"}`}>
+                    <p className={`text-xs font-bold ${open ? "text-texto" : "text-texto drop-shadow"}`}>
                         {user}
                         {isAdmin && <span className="ml-1 text-yellow-300">👑</span>}
                     </p>
-                    <p className={`text-[10px] ${open ? "text-white/70" : "text-white/50 drop-shadow"}`}>
+                    <p className={`text-[10px] ${open ? "text-suave" : "text-suave drop-shadow"}`}>
                         {isAdmin ? "Admin" : "▼"}
                     </p>
                 </div>
@@ -106,7 +106,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                         transform: visible ? "translateY(0) scale(1)" : "translateY(8px) scale(0.97)",
                         transition: "opacity 0.2s ease, transform 0.2s ease"
                     }}
-                    className="absolute top-12 left-0 z-50 bg-gray-900/95 border border-white/20 rounded-2xl p-4 shadow-2xl w-72"
+                    className="absolute top-12 left-0 z-50 bg-panel-fuerte border border-linea rounded-2xl p-4 shadow-2xl w-72"
                 >
                     {!editMode ? (
                         <div className="flex flex-col gap-4">
@@ -114,13 +114,13 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                                 {isCurrentImageAvatar ? (
                                     <img src={currentAvatar} alt="Avatar" className="w-14 h-14 rounded-full object-cover shadow-lg" />
                                 ) : (
-                                    <div className="w-14 h-14 rounded-full bg-pink-400 flex items-center justify-center text-3xl shadow-lg">
+                                    <div className="w-14 h-14 rounded-full bg-acento flex items-center justify-center text-3xl shadow-lg">
                                         {currentAvatar}
                                     </div>
                                 )}
                                 <div>
-                                    <p className="text-white font-bold text-lg">{user}</p>
-                                    <p className="text-white/60 text-xs">En línea</p>
+                                    <p className="text-texto font-bold text-lg">{user}</p>
+                                    <p className="text-suave text-xs">En línea</p>
                                 </div>
                             </div>
                             <div className="flex gap-2">
@@ -140,24 +140,24 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                         </div>
                     ) : (
                         <div className="flex flex-col gap-4">
-                            <p className="text-white text-sm font-bold">✏️ Editar perfil</p>
+                            <p className="text-texto text-sm font-bold">✏️ Editar perfil</p>
                             <div className="flex flex-col gap-2">
-                                <label className="text-white/70 text-xs">Tu apodo</label>
+                                <label className="text-suave text-xs">Tu apodo</label>
                                 <input
                                     type="text"
                                     value={newName}
                                     onChange={(e) => setNewName(e.target.value)}
                                     placeholder="Tu nombre..."
-                                    className="w-full px-3 py-2 rounded-lg border border-white/20 bg-white/10 text-white placeholder-white/50 text-sm focus:outline-none focus:border-pink-400"
+                                    className="w-full px-3 py-2 rounded-lg border border-linea bg-campo text-texto placeholder-white/50 text-sm focus:outline-none focus:border-acento"
                                 />
                             </div>
                             <div className="flex flex-col gap-2">
-                                <label className="text-white/70 text-xs">Tu avatar</label>
+                                <label className="text-suave text-xs">Tu avatar</label>
                                 <div className="flex gap-2 mb-2">
                                     <button
                                         onClick={() => setAvatarMode("emoji")}
                                         className={`flex-1 text-xs px-2 py-1.5 rounded-lg transition cursor-pointer ${
-                                            avatarMode === "emoji" ? "bg-pink-500/50 border border-pink-400" : "bg-white/10"
+                                            avatarMode === "emoji" ? "bg-acento/50 border border-acento" : "bg-campo"
                                         }`}
                                     >
                                         😊 Emoji
@@ -165,7 +165,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                                     <button
                                         onClick={() => setAvatarMode("photo")}
                                         className={`flex-1 text-xs px-2 py-1.5 rounded-lg transition cursor-pointer ${
-                                            avatarMode === "photo" ? "bg-pink-500/50 border border-pink-400" : "bg-white/10"
+                                            avatarMode === "photo" ? "bg-acento/50 border border-acento" : "bg-campo"
                                         }`}
                                     >
                                         📷 Foto
@@ -179,8 +179,8 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                                                 onClick={() => setNewAvatar(a)}
                                                 className={`text-2xl p-1 rounded-lg transition cursor-pointer ${
                                                     newAvatar === a 
-                                                        ? "bg-pink-500/50 scale-110" 
-                                                        : "hover:bg-white/10"
+                                                        ? "bg-acento/50 scale-110" 
+                                                        : "hover:bg-campo"
                                                 }`}
                                             >
                                                 {a}
@@ -191,7 +191,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                                     <div className="flex flex-col items-center gap-2">
                                         {newAvatar && newAvatar.startsWith("data:image") ? (
                                             <div className="relative">
-                                                <img src={newAvatar} alt="Avatar" className="w-20 h-20 rounded-full object-cover border-2 border-pink-400" />
+                                                <img src={newAvatar} alt="Avatar" className="w-20 h-20 rounded-full object-cover border-2 border-acento" />
                                                 <button
                                                     onClick={() => setNewAvatar("")}
                                                     className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
@@ -200,7 +200,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                                                 </button>
                                             </div>
                                         ) : (
-                                            <div className="w-20 h-20 rounded-full bg-white/10 flex items-center justify-center text-4xl">
+                                            <div className="w-20 h-20 rounded-full bg-campo flex items-center justify-center text-4xl">
                                                 👤
                                             </div>
                                         )}
@@ -232,7 +232,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => setEditMode(false)}
-                                    className="flex-1 text-xs bg-white/20 text-white px-3 py-2 rounded-lg hover:bg-white/30 transition cursor-pointer"
+                                    className="flex-1 text-xs bg-campo text-texto px-3 py-2 rounded-lg hover:bg-campo transition cursor-pointer"
                                 >
                                     ← Cancelar
                                 </button>

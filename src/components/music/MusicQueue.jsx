@@ -16,7 +16,7 @@ export default function MusicQueue({ canciones, currentIndex, onSelect, onRemove
     return (
         <div className="flex-1 overflow-y-auto p-2">
             {canciones.length === 0 ? (
-                <div className="text-white/30 text-center py-8">
+                <div className="text-suave text-center py-8">
                     🎵 No hay canciones en cola
                 </div>
             ) : (
@@ -27,19 +27,19 @@ export default function MusicQueue({ canciones, currentIndex, onSelect, onRemove
                             onClick={() => onSelect(i)}
                             className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-colors ${
                                 i === currentIndex 
-                                    ? "bg-pink-500/20 border border-pink-500/30" 
-                                    : "hover:bg-white/5"
+                                    ? "bg-acento/20 border border-acento/30" 
+                                    : "hover:bg-campo"
                             }`}
                         >
                             {/* Índice/número */}
                             <div className={`w-6 text-center text-sm ${
-                                i === currentIndex ? "text-pink-400" : "text-white/30"
+                                i === currentIndex ? "text-acento" : "text-suave"
                             }`}>
                                 {i === currentIndex ? "▶️" : i + 1}
                             </div>
 
                             {/* Portada o icono */}
-                            <div className="w-10 h-10 rounded bg-white/10 flex items-center justify-center text-lg">
+                            <div className="w-10 h-10 rounded bg-campo flex items-center justify-center text-lg">
                                 {c.portada ? (
                                     <img src={c.portada} alt="" className="w-full h-full object-cover rounded" />
                                 ) : "🎵"}
@@ -47,10 +47,10 @@ export default function MusicQueue({ canciones, currentIndex, onSelect, onRemove
 
                             {/* Info */}
                             <div className="flex-1 min-w-0">
-                                <div className={`text-sm truncate ${i === currentIndex ? "text-pink-400" : "text-white"}`}>
+                                <div className={`text-sm truncate ${i === currentIndex ? "text-acento" : "text-texto"}`}>
                                     {c.titulo}
                                 </div>
-                                <div className="text-xs text-white/40 truncate">
+                                <div className="text-xs text-suave truncate">
                                     {c.artista}
                                 </div>
                             </div>
@@ -58,7 +58,7 @@ export default function MusicQueue({ canciones, currentIndex, onSelect, onRemove
                             {/* Botón eliminar */}
                             <button
                                 onClick={(e) => { e.stopPropagation(); onRemove(c.id); }}
-                                className="w-6 h-6 rounded hover:bg-red-500/20 text-white/30 hover:text-red-400 flex items-center justify-center"
+                                className="w-6 h-6 rounded hover:bg-red-500/20 text-suave hover:text-red-400 flex items-center justify-center"
                             >
                                 ✕
                             </button>

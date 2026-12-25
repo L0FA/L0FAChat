@@ -334,66 +334,66 @@ export default function MusicApp({ socket, open, onClose }) {
     return createPortal(
         <>
             <div className={`fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} style={{ zIndex: 9998 }} onClick={onClose} />
-            <div style={{ zIndex: 9999 }} className={`fixed bottom-20 right-4 w-80 rounded-3xl shadow-2xl overflow-hidden flex flex-col backdrop-blur-xl border border-white/10 transition-all duration-300 ${open ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-4 scale-95"}`} onClick={e => e.stopPropagation()}>
-                <div className="relative flex items-center justify-between px-4 py-3 border-b border-white/10">
-                    <span className="text-white font-bold text-sm">🎵 Música</span>
-                    <button onClick={onClose} className="text-white/50 hover:text-white transition cursor-pointer">✖</button>
+            <div style={{ zIndex: 9999 }} className={`superficie-fuerte fixed bottom-20 right-4 w-80 overflow-hidden flex flex-col transition-all duration-300 ${open ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-4 scale-95"}`} onClick={e => e.stopPropagation()}>
+                <div className="relative flex items-center justify-between px-4 py-3 border-b border-linea">
+                    <span className="text-texto font-bold text-sm">🎵 Música</span>
+                    <button onClick={onClose} className="text-suave hover:text-texto transition cursor-pointer">✖</button>
                 </div>
                 <div className="px-4 pt-4 pb-2 flex flex-col items-center gap-3">
-                    <div className="w-32 h-32 rounded-2xl overflow-hidden bg-white/5 flex items-center justify-center shadow-xl">
+                    <div className="w-32 h-32 rounded-2xl overflow-hidden bg-campo flex items-center justify-center shadow-xl">
                         {cancionActual?.portada ? <img src={cancionActual.portada} className="w-full h-full object-cover" /> : <span className="text-5xl">🎵</span>}
                     </div>
                     <div className="text-center">
-                        <p className="text-white font-bold text-sm truncate max-w-60">{cancionActual?.titulo || "Sin canción"}</p>
-                        <p className="text-white/50 text-xs">{cancionActual?.artista || "—"}</p>
+                        <p className="text-texto font-bold text-sm truncate max-w-60">{cancionActual?.titulo || "Sin canción"}</p>
+                        <p className="text-suave text-xs">{cancionActual?.artista || "—"}</p>
                     </div>
                 </div>
                 <div className="px-4">
-                    <div ref={progressRef} onClick={handleSeek} className="w-full h-1.5 bg-white/10 rounded-full cursor-pointer">
-                        <div className="h-full bg-pink-400 rounded-full transition-all" style={{ width: `${progress}%` }} />
+                    <div ref={progressRef} onClick={handleSeek} className="w-full h-1.5 bg-campo rounded-full cursor-pointer">
+                        <div className="h-full bg-acento rounded-full transition-all" style={{ width: `${progress}%` }} />
                     </div>
-                    <div className="flex justify-between text-xs text-white/40 mt-1">
+                    <div className="flex justify-between text-xs text-suave mt-1">
                         <span>{formatTime(currentTime)}</span>
                         <span>{formatTime(duration)}</span>
                     </div>
                 </div>
                 <div className="flex items-center justify-center gap-4 px-4 py-3">
-                    <button onClick={() => setShuffle(!shuffle)} className={`text-lg transition ${shuffle ? "text-pink-400" : "text-white/30"}`}>🔀</button>
-                    <button onClick={playPrev} className="text-white hover:text-pink-400 transition text-xl">⏮</button>
-                    <button onClick={isPlaying ? pause : play} className="w-12 h-12 rounded-full bg-pink-400 hover:bg-pink-500 flex items-center justify-center text-white text-xl shadow-lg transition">{isPlaying ? "⏸" : "▶"}</button>
-                    <button onClick={playNext} className="text-white hover:text-pink-400 transition text-xl">⏭</button>
-                    <button onClick={() => setRepeat(!repeat)} className={`text-lg transition ${repeat ? "text-pink-400" : "text-white/30"}`}>🔁</button>
+                    <button onClick={() => setShuffle(!shuffle)} className={`text-lg transition ${shuffle ? "text-acento" : "text-suave"}`}>🔀</button>
+                    <button onClick={playPrev} className="text-texto hover:text-acento transition text-xl">⏮</button>
+                    <button onClick={isPlaying ? pause : play} className="w-12 h-12 rounded-full bg-acento hover:opacity-90 flex items-center justify-center text-sobre-acento text-xl shadow-lg transition">{isPlaying ? "⏸" : "▶"}</button>
+                    <button onClick={playNext} className="text-texto hover:text-acento transition text-xl">⏭</button>
+                    <button onClick={() => setRepeat(!repeat)} className={`text-lg transition ${repeat ? "text-acento" : "text-suave"}`}>🔁</button>
                 </div>
                 <div className="flex items-center gap-2 px-4 pb-3">
                     <input type="range" min="0" max="1" step="0.01" value={volume} onChange={(e) => handleVolumeChange(parseFloat(e.target.value))} className="flex-1 accent-pink-400" />
                 </div>
-                <div className="flex border-t border-white/10">
+                <div className="flex border-t border-linea">
                     {["cola", "subir", "buscar", "eq"].map(t => (
-                        <button key={t} onClick={() => setTab(t)} className={`flex-1 py-2 text-xs font-bold transition ${tab === t ? "text-pink-400 border-b-2 border-pink-400" : "text-white/40"}`}>{t.toUpperCase()}</button>
+                        <button key={t} onClick={() => setTab(t)} className={`flex-1 py-2 text-xs font-bold transition ${tab === t ? "text-acento border-b-2 border-acento" : "text-suave"}`}>{t.toUpperCase()}</button>
                     ))}
                 </div>
                 <div className="max-h-64 overflow-y-auto">
                     {tab === "cola" && <MusicQueue canciones={canciones} currentIndex={currentIndex} onSelect={setCurrentIndex} onRemove={(id) => socket?.emit("Eliminar Canción", { cancionId: id })} />}
                     {tab === "subir" && (
                         <div className="p-4 flex flex-col gap-3">
-                            <input type="text" value={titulo} onChange={e => setTitulo(e.target.value)} placeholder="Título *" className="w-full bg-white/10 text-white text-xs rounded-lg px-3 py-2" />
-                            <input type="text" value={artista} onChange={e => setArtista(e.target.value)} placeholder="Artista" className="w-full bg-white/10 text-white text-xs rounded-lg px-3 py-2" />
-                            <input type="text" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="YouTube URL" className="w-full bg-white/10 text-white text-xs rounded-lg px-3 py-2" />
-                            <button onClick={() => fileInputRef.current.click()} className="w-full bg-white/10 text-white/70 text-xs py-2 rounded-lg">MP3/WAV</button>
+                            <input type="text" value={titulo} onChange={e => setTitulo(e.target.value)} placeholder="Título *" className="w-full bg-campo text-texto text-xs rounded-lg px-3 py-2" />
+                            <input type="text" value={artista} onChange={e => setArtista(e.target.value)} placeholder="Artista" className="w-full bg-campo text-texto text-xs rounded-lg px-3 py-2" />
+                            <input type="text" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="YouTube URL" className="w-full bg-campo text-texto text-xs rounded-lg px-3 py-2" />
+                            <button onClick={() => fileInputRef.current.click()} className="w-full bg-campo text-suave text-xs py-2 rounded-lg">MP3/WAV</button>
                             <input ref={fileInputRef} type="file" accept="audio/*" className="hidden" onChange={e => setAudioFile(e.target.files[0])} />
-                            <button onClick={handleSubir} disabled={uploading} className="w-full bg-pink-400 text-white font-bold text-xs py-2 rounded-xl disabled:opacity-50">{uploading ? "Subiendo..." : "Agregar"}</button>
+                            <button onClick={handleSubir} disabled={uploading} className="w-full bg-acento text-sobre-acento font-bold text-xs py-2 rounded-xl disabled:opacity-50">{uploading ? "Subiendo..." : "Agregar"}</button>
                         </div>
                     )}
                     {tab === "buscar" && (
                         <div className="p-3">
                             <div className="flex gap-2">
-                                <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && searchYouTube(searchQuery)} className="flex-1 bg-white/10 text-white text-xs rounded-lg px-3 py-2" />
-                                <button onClick={() => searchYouTube(searchQuery)} disabled={searching} aria-label="Buscar en YouTube" className="bg-pink-400 p-2 rounded-lg disabled:opacity-60">{searching ? "…" : "🔍"}</button>
+                                <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && searchYouTube(searchQuery)} className="flex-1 bg-campo text-texto text-xs rounded-lg px-3 py-2" />
+                                <button onClick={() => searchYouTube(searchQuery)} disabled={searching} aria-label="Buscar en YouTube" className="bg-acento p-2 rounded-lg disabled:opacity-60">{searching ? "…" : "🔍"}</button>
                             </div>
                             {searchResults.map(v => (
-                                <div key={v.id.videoId} className="flex gap-2 p-2 hover:bg-white/5 cursor-pointer" onClick={() => addFromSearch(v)}>
+                                <div key={v.id.videoId} className="flex gap-2 p-2 hover:bg-campo cursor-pointer" onClick={() => addFromSearch(v)}>
                                     <img src={v.snippet.thumbnails.default.url} className="w-10 h-10 rounded" />
-                                    <div className="flex-1 truncate"><p className="text-xs text-white truncate">{v.snippet.title}</p></div>
+                                    <div className="flex-1 truncate"><p className="text-xs text-texto truncate">{v.snippet.title}</p></div>
                                 </div>
                             ))}
                         </div>

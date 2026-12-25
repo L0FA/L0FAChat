@@ -55,28 +55,28 @@ export default function MusicPanel({ socket, open, onClose }) {
     return (
         <>
             <div className="fixed inset-0 z-40" onClick={onClose} />
-            <div className="absolute bottom-12 right-0 bg-[#1a1a2e] border border-white/10 rounded-2xl p-4 w-72 shadow-2xl z-50 flex flex-col gap-3">
+            <div className="superficie-fuerte absolute bottom-12 right-0 p-4 w-72 z-50 flex flex-col gap-3">
                 <div className="flex justify-between items-center">
-                    <span className="text-white font-bold text-sm">🎵 Música juntos</span>
-                    <button onClick={onClose} className="text-white hover:scale-110 transition">✖</button>
+                    <span className="text-texto font-bold text-sm">🎵 Música juntos</span>
+                    <button onClick={onClose} className="text-texto hover:scale-110 transition">✖</button>
                 </div>
                 <input
                     type="text"
                     value={url}
                     onChange={e => setUrl(e.target.value)}
                     placeholder="Link de YouTube o Spotify..."
-                    className="w-full bg-white/10 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-pink-400 placeholder-gray-500"
+                    className="w-full bg-campo text-texto text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-acento placeholder-gray-500"
                 />
                 <input
                     type="text"
                     value={title}
                     onChange={e => setTitle(e.target.value)}
                     placeholder="Nombre de la canción (opcional)"
-                    className="w-full bg-white/10 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-pink-400 placeholder-gray-500"
+                    className="w-full bg-campo text-texto text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-acento placeholder-gray-500"
                 />
                 <button
                     onClick={handleShare}
-                    className="w-full bg-linear-to-r from-pink-400 to-purple-500 text-white font-bold py-2 rounded-xl hover:opacity-90 transition"
+                    className="w-full bg-linear-to-r from-pink-400 to-acento/60 text-texto font-bold py-2 rounded-xl hover:opacity-90 transition"
                 >
                     ▶ Compartir y reproducir
                 </button>
@@ -151,16 +151,16 @@ export function YouTubePlayer({ videoId, title, onClose, socket }) {
     }, [socket]);
 
     return (
-        <div className="fixed bottom-20 left-4 bg-[#1a1a2e] border border-white/15 rounded-2xl overflow-hidden w-72 shadow-2xl z-200">
+        <div className="superficie-fuerte fixed bottom-20 left-4 overflow-hidden w-72 z-200">
             <div className="flex justify-between items-center px-3 py-2 bg-black/40">
-                <span className="text-white text-xs font-bold truncate max-w-50">🎵 {title}</span>
-                <button onClick={onClose} className="text-white hover:scale-110 transition text-sm">✖</button>
+                <span className="text-texto text-xs font-bold truncate max-w-50">🎵 {title}</span>
+                <button onClick={onClose} className="text-texto hover:scale-110 transition text-sm">✖</button>
             </div>
             <div ref={playerRef} />
             <div className="flex gap-2 justify-center p-2 bg-black/30">
                 <button
                     onClick={() => ytPlayerRef.current?.playVideo()}
-                    className="bg-pink-400 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-pink-500 transition"
+                    className="bg-acento text-sobre-acento text-xs px-3 py-1.5 rounded-lg hover:opacity-90 transition"
                 >
                     ▶ Play
                 </button>
@@ -220,7 +220,7 @@ export function MusicCard({ message, onPlayHere }) {
                     {videoId && (
                         <button
                             onClick={() => onPlayHere(videoId, title)}
-                            className="text-xs bg-pink-400 text-white px-2 py-0.5 rounded-lg hover:bg-pink-500 transition"
+                            className="text-xs bg-acento text-sobre-acento px-2 py-0.5 rounded-lg hover:opacity-90 transition"
                         >
                             ▶ Reproducir aquí
                         </button>

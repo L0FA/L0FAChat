@@ -11,8 +11,8 @@ export default function CallingScreen({ onCancel }) {
     return (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center">
             <div className="text-center">
-                <div className="w-20 h-20 rounded-full border-4 border-pink-400 border-t-transparent animate-spin mx-auto mb-4"/>
-                <p className="text-white text-xl">Conectando...</p>
+                <div className="w-20 h-20 rounded-full border-4 border-acento border-t-transparent animate-spin mx-auto mb-4"/>
+                <p className="text-texto text-xl">Conectando...</p>
                 <button onClick={onCancel} className="mt-4 bg-red-500 text-white px-6 py-2 rounded-full">
                     Cancelar
                 </button>

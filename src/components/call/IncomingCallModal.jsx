@@ -28,15 +28,15 @@ export default function IncomingCallModal({ incomingCall, onAccept, onReject, ri
 
     return (
         <div className="fixed inset-0 z-9999 flex items-center justify-center bg-black/70">
-            <div className="bg-[#1e1e1e] border border-white/20 p-8 rounded-3xl text-center shadow-2xl animate-scale-in">
+            <div className="superficie-fuerte p-8 text-center animate-scale-in">
                 {isImage ? (
                     <img src={avatar} alt="" className="w-24 h-24 rounded-full object-cover mx-auto mb-4 shadow-lg" />
                 ) : (
-                    <div className="w-24 h-24 rounded-full bg-pink-400 flex items-center justify-center text-5xl mx-auto mb-4">👤</div>
+                    <div className="w-24 h-24 rounded-full bg-acento flex items-center justify-center text-5xl mx-auto mb-4">👤</div>
                 )}
                 
-                <div className="text-white font-bold text-xl mb-1">{incomingCall.from}</div>
-                <p className="text-white/50 text-sm mb-6">
+                <div className="text-texto font-bold text-xl mb-1">{incomingCall.from}</div>
+                <p className="text-suave text-sm mb-6">
                     {incomingCall.type === "video" ? "📹 Te llama" : "🎤 Te llama"}
                 </p>
                 

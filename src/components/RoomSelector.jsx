@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useChat } from "../hooks/useChat";
 
-export default function RoomSelector({ scrolled, socket, isUserAdmin = false }) {
+export default function RoomSelector({ socket, isUserAdmin = false }) {
     const { currentRoom, changeRoom, userRooms, addUserRoom, removeUserRoom } = useChat();
     const [open, setOpen] = useState(false);
     const [visible, setVisible] = useState(false);
@@ -115,11 +115,7 @@ export default function RoomSelector({ scrolled, socket, isUserAdmin = false }) 
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => open ? handleClose() : setOpen(true)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-md hover:scale-105 transition border border-white/20 cursor-pointer backdrop-blur-sm ${
-                    scrolled 
-                        ? "bg-white/90 text-gray-800 border-gray-200" 
-                        : "bg-white/20 text-white border-white/30"
-                }`}
+                className="superficie flex h-9 min-w-0 cursor-pointer items-center gap-1.5 px-3 text-sm font-semibold text-texto transition-colors hover:border-acento" aria-haspopup="listbox"
             >
                 <span>{current ? (current.esAdmin ? "💎" : "💬") : "💬"}</span>
                 <span className="hidden sm:inline">{current ? current.nombre : "Sin sala"}</span>
@@ -137,14 +133,14 @@ export default function RoomSelector({ scrolled, socket, isUserAdmin = false }) 
                         transform: visible ? "translateY(0) scale(1)" : "translateY(8px) scale(0.97)",
                         transition: "opacity 0.2s ease, transform 0.2s ease"
                     }}
-                    className="absolute top-10 left-0 z-50 bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-3 shadow-2xl w-72 max-h-96 overflow-y-auto"
+                    className="superficie-fuerte absolute top-11 left-0 z-50 p-3 w-72 max-h-96 overflow-y-auto"
                 >
                     {!showCreate ? (
                         <>
-                            <p className="text-white text-xs font-bold mb-2 px-1 drop-shadow">🏠 Tus salas</p>
+                            <p className="text-texto text-xs font-bold mb-2 px-1 drop-shadow">🏠 Tus salas</p>
                             <div className="flex flex-col gap-2 mb-3">
                                 {userRooms.length === 0 ? (
-                                    <p className="text-white/50 text-xs px-2 py-4 text-center">No tenés salas aún</p>
+                                    <p className="text-suave text-xs px-2 py-4 text-center">No tenés salas aún</p>
                                 ) : (
                                     userRooms.map((room, i) => (
                                         <button
@@ -156,20 +152,20 @@ export default function RoomSelector({ scrolled, socket, isUserAdmin = false }) 
                                             }}
                                             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                                                 currentRoom === room.id
-                                                    ? "bg-white/20 border border-white/40"
-                                                    : "hover:bg-white/10 border border-transparent"
+                                                    ? "bg-campo border border-linea"
+                                                    : "hover:bg-campo border border-transparent"
                                             }`}
                                         >
                                             <span className="text-xl">{room.esAdmin ? "💎" : "💬"}</span>
                                             <div className="text-left">
-                                                <div className="text-white flex items-center gap-1">
+                                                <div className="text-texto flex items-center gap-1">
                                                     {room.nombre}
                                                     {room.esAdmin === 1 && (
                                                         <span className="text-[10px] bg-yellow-500/80 text-black px-1.5 py-0.5 rounded font-bold">ADMIN</span>
                                                     )}
                                                 </div>
                                                 {room.descripcion && (
-                                                    <div className="text-xs text-white/60">{room.descripcion}</div>
+                                                    <div className="text-xs text-suave">{room.descripcion}</div>
                                                 )}
                                             </div>
                                         </button>
@@ -178,7 +174,7 @@ export default function RoomSelector({ scrolled, socket, isUserAdmin = false }) 
                             </div>
                             <button
                                 onClick={() => setShowCreate(true)}
-                                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold border-2 border-dashed border-white/40 hover:border-white/80 hover:bg-white/10 transition cursor-pointer"
+                                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold border-2 border-dashed border-linea hover:border-white/80 hover:bg-campo transition cursor-pointer"
                             >
                                 <span>➕</span>
                                 <span>Crear nueva sala</span>
@@ -186,25 +182,25 @@ export default function RoomSelector({ scrolled, socket, isUserAdmin = false }) 
                         </>
                     ) : (
                         <div className="flex flex-col gap-3">
-                            <p className="text-white text-sm font-bold">➕ Nueva sala</p>
+                            <p className="text-texto text-sm font-bold">➕ Nueva sala</p>
                             <input
                                 type="text"
                                 value={newRoomName}
                                 onChange={(e) => setNewRoomName(e.target.value)}
                                 placeholder="Nombre de la sala..."
-                                className="w-full px-3 py-2 rounded-lg border border-white/20 bg-white/10 text-white placeholder-white/50 text-sm focus:outline-none focus:border-pink-400"
+                                className="w-full px-3 py-2 rounded-lg border border-linea bg-campo text-texto placeholder-white/50 text-sm focus:outline-none focus:border-acento"
                             />
                             <input
                                 type="text"
                                 value={newRoomDesc}
                                 onChange={(e) => setNewRoomDesc(e.target.value)}
                                 placeholder="Descripción (opcional)..."
-                                className="w-full px-3 py-2 rounded-lg border border-white/20 bg-white/10 text-white placeholder-white/50 text-sm focus:outline-none focus:border-pink-400"
+                                className="w-full px-3 py-2 rounded-lg border border-linea bg-campo text-texto placeholder-white/50 text-sm focus:outline-none focus:border-acento"
                             />
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => setShowCreate(false)}
-                                    className="flex-1 text-xs bg-white/20 text-white px-3 py-2 rounded-lg hover:bg-white/30 transition cursor-pointer"
+                                    className="flex-1 text-xs bg-campo text-texto px-3 py-2 rounded-lg hover:bg-campo transition cursor-pointer"
                                 >
                                     ← Volver
                                 </button>
@@ -219,21 +215,21 @@ export default function RoomSelector({ scrolled, socket, isUserAdmin = false }) 
                     )}
 
                     {currentRoom && !showCreate && (
-                        <div className="border-t border-white/20 mt-3 pt-3">
+                        <div className="border-t border-linea mt-3 pt-3">
                             {inviteMode ? (
                                 <div className="flex flex-col gap-2">
-                                    <p className="text-white/70 text-xs">Invitar usuario:</p>
+                                    <p className="text-suave text-xs">Invitar usuario:</p>
                                     <input
                                         type="text"
                                         value={inviteUser}
                                         onChange={(e) => setInviteUser(e.target.value)}
                                         placeholder="Nombre de usuario..."
-                                        className="w-full px-3 py-2 rounded-lg border border-white/20 bg-white/10 text-white placeholder-white/50 text-sm focus:outline-none focus:border-pink-400"
+                                        className="w-full px-3 py-2 rounded-lg border border-linea bg-campo text-texto placeholder-white/50 text-sm focus:outline-none focus:border-acento"
                                     />
                                     <div className="flex gap-2">
                                         <button
                                             onClick={() => setInviteMode(false)}
-                                            className="flex-1 text-xs bg-white/20 text-white px-3 py-2 rounded-lg cursor-pointer"
+                                            className="flex-1 text-xs bg-campo text-texto px-3 py-2 rounded-lg cursor-pointer"
                                         >
                                             ←
                                         </button>

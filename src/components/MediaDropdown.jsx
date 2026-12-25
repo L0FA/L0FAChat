@@ -130,7 +130,7 @@ export default function MediaDropdown({ socket, currentRoom }) {
                 <button
                     type="button"
                     onClick={() => setOpen(o => !o)}
-                    className="w-9 h-9 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm flex items-center justify-center text-lg hover:bg-white/20 hover:scale-105 transition shrink-0 text-white cursor-pointer shadow-lg"
+                    className="superficie size-9 !rounded-full flex items-center justify-center text-lg hover:border-acento transition-colors shrink-0 text-texto cursor-pointer shadow-lg"
                 >
                     📷
                 </button>
@@ -139,22 +139,22 @@ export default function MediaDropdown({ socket, currentRoom }) {
                 {open && (
                     <>
                         <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-                        <div className="absolute bottom-12 right-0 bg-gray-900/95 backdrop-blur-xl rounded-xl overflow-hidden shadow-2xl z-50 min-w-44 border border-white/20">
+                        <div className="superficie-fuerte absolute bottom-12 right-0 z-50 min-w-44 overflow-hidden">
                             <button
                                 onClick={() => { fileInputRef.current?.click(); setOpen(false); }}
-                                className="w-full text-left px-4 py-3 text-sm text-white/80 hover:bg-white/10 hover:text-white transition flex items-center gap-3 cursor-pointer border-b border-white/10"
+                                className="w-full text-left px-4 py-3 text-sm text-suave hover:bg-campo hover:text-texto transition flex items-center gap-3 cursor-pointer border-b border-linea"
                             >
                                 <span className="text-lg">🖼️</span> Subir media
                             </button>
                             <button
                                 onClick={openCamera}
-                                className="w-full text-left px-4 py-3 text-sm text-white/80 hover:bg-white/10 hover:text-white transition flex items-center gap-3 cursor-pointer border-b border-white/10"
+                                className="w-full text-left px-4 py-3 text-sm text-suave hover:bg-campo hover:text-texto transition flex items-center gap-3 cursor-pointer border-b border-linea"
                             >
                                 <span className="text-lg">📷</span> Usar cámara
                             </button>
                             <button
                                 onClick={startVoice}
-                                className="w-full text-left px-4 py-3 text-sm text-white/80 hover:bg-white/10 hover:text-white transition flex items-center gap-3 cursor-pointer"
+                                className="w-full text-left px-4 py-3 text-sm text-suave hover:bg-campo hover:text-texto transition flex items-center gap-3 cursor-pointer"
                             >
                                 <span className="text-lg">🎤</span> Mensaje de voz
                             </button>

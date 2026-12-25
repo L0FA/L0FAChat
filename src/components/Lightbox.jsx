@@ -14,7 +14,7 @@ export default function Lightbox({ src, onClose }) {
         >
             <button
                 onClick={onClose}
-                className="absolute top-4 right-5 text-white text-3xl bg-none border-none cursor-pointer hover:scale-125 transition"
+                className="absolute top-4 right-5 text-texto text-3xl bg-none border-none cursor-pointer hover:scale-125 transition"
             >
                 ✖
             </button>

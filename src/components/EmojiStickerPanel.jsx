@@ -49,10 +49,10 @@ const sendSticker = useCallback((data, tipo) => {
     };
 
     return (
-        <div className="absolute bottom-14 left-0 w-80 bg-[#1e1e1e] rounded-2xl shadow-2xl overflow-hidden z-50 border border-white/10">
+        <div className="absolute bottom-14 left-0 superficie-fuerte w-80 overflow-hidden z-50">
 
             {/* Tabs */}
-            <div className="flex border-b border-white/10">
+            <div className="flex border-b border-linea">
                 {[
                     { id: "emojis", label: "😄 Emojis" },
                     { id: "stickers", label: "🎭 Stickers" },
@@ -63,8 +63,8 @@ const sendSticker = useCallback((data, tipo) => {
                         onClick={() => setTab(t.id)}
                         className={`flex-1 py-2 text-xs font-bold transition ${
                             tab === t.id
-                                ? "text-white border-b-2 border-yellow-400"
-                                : "text-gray-400 hover:text-white"
+                                ? "text-texto border-b-2 border-yellow-400"
+                                : "text-suave hover:text-texto"
                         }`}
                     >
                         {t.label}
@@ -96,7 +96,7 @@ const sendSticker = useCallback((data, tipo) => {
                             <button
                                 key={emoji}
                                 onClick={() => sendSticker(emoji, "emoji")}
-                                className="text-3xl text-center hover:scale-125 transition p-1 rounded-lg hover:bg-white/10"
+                                className="text-3xl text-center hover:scale-125 transition p-1 rounded-lg hover:bg-campo"
                             >
                                 {emoji}
                             </button>
@@ -106,13 +106,13 @@ const sendSticker = useCallback((data, tipo) => {
                                 <img
                                     src={src}
                                     onClick={() => sendSticker(src, "image")}
-                                    className="w-full aspect-square object-contain rounded-lg cursor-pointer hover:scale-110 transition bg-white/5 p-1"
+                                    className="w-full aspect-square object-contain rounded-lg cursor-pointer hover:scale-110 transition bg-campo p-1"
                                     alt="sticker"
                                 />
                             </div>
                         ))}
                     </div>
-                    <div className="border-t border-white/10 p-2">
+                    <div className="border-t border-linea p-2">
                         <button
                             onClick={() => fileRef.current?.click()}
                             className="w-full text-yellow-400 text-xs py-2 rounded-lg hover:bg-yellow-400/10 transition"
@@ -185,18 +185,18 @@ function GifTab({ socket, onClose, currentRoom }) {
 
     return (
         <div className="flex flex-col">
-            <div className="flex gap-2 p-2 border-b border-white/10">
+            <div className="flex gap-2 p-2 border-b border-linea">
                 <input
                     type="text"
                     value={query}
                     onChange={handleSearch}
-                    placeholder="Buscar GIFs..."
-                    className="flex-1 bg-white/10 text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder-gray-500"
+                    placeholder="Buscar GIFs…"
+                    className="flex-1 bg-campo text-texto text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder-gray-500"
                 />
             </div>
             <div className="grid grid-cols-2 gap-1 p-2 max-h-64 overflow-y-auto">
                 {loading && (
-                    <div className="col-span-2 text-center text-gray-400 text-sm py-8">
+                    <div className="col-span-2 text-center text-suave text-sm py-8">
                         Cargando...
                     </div>
                 )}
@@ -210,7 +210,7 @@ function GifTab({ socket, onClose, currentRoom }) {
                             src={preview}
                             onClick={() => sendGif(url)}
                             loading="lazy"
-                            className="w-full aspect-video object-cover rounded-lg cursor-pointer hover:scale-105 transition bg-white/5"
+                            className="w-full aspect-video object-cover rounded-lg cursor-pointer hover:scale-105 transition bg-campo"
                             alt="gif"
                         />
                     );

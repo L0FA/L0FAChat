@@ -70,7 +70,7 @@ export default function AddSongForm({ onSubmit, uploading }) {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="p-3 border-t border-white/10">
+        <form onSubmit={handleSubmit} className="p-3 border-t border-linea">
             {/* Tabs */}
             <div className="flex gap-2 mb-3">
                 <button
@@ -78,8 +78,8 @@ export default function AddSongForm({ onSubmit, uploading }) {
                     onClick={() => setActiveTab("youtube")}
                     className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
                         activeTab === "youtube" 
-                            ? "bg-pink-500 text-white" 
-                            : "bg-white/10 text-white/60 hover:bg-white/20"
+                            ? "bg-acento text-sobre-acento" 
+                            : "bg-campo text-suave hover:bg-campo"
                     }`}
                 >
                     📺 YouTube
@@ -89,8 +89,8 @@ export default function AddSongForm({ onSubmit, uploading }) {
                     onClick={() => setActiveTab("file")}
                     className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
                         activeTab === "file" 
-                            ? "bg-pink-500 text-white" 
-                            : "bg-white/10 text-white/60 hover:bg-white/20"
+                            ? "bg-acento text-sobre-acento" 
+                            : "bg-campo text-suave hover:bg-campo"
                     }`}
                 >
                     📁 Archivo
@@ -100,8 +100,8 @@ export default function AddSongForm({ onSubmit, uploading }) {
                     onClick={() => setActiveTab("url")}
                     className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
                         activeTab === "url" 
-                            ? "bg-pink-500 text-white" 
-                            : "bg-white/10 text-white/60 hover:bg-white/20"
+                            ? "bg-acento text-sobre-acento" 
+                            : "bg-campo text-suave hover:bg-campo"
                     }`}
                 >
                     🔗 URL
@@ -115,14 +115,14 @@ export default function AddSongForm({ onSubmit, uploading }) {
                     placeholder="Título"
                     value={titulo}
                     onChange={(e) => setTitulo(e.target.value)}
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white placeholder-white/30 text-sm"
+                    className="w-full bg-campo border border-linea rounded-lg px-3 py-2 text-texto placeholder-white/30 text-sm"
                 />
                 <input
                     type="text"
                     placeholder="Artista"
                     value={artista}
                     onChange={(e) => setArtista(e.target.value)}
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white placeholder-white/30 text-sm"
+                    className="w-full bg-campo border border-linea rounded-lg px-3 py-2 text-texto placeholder-white/30 text-sm"
                 />
 
                 {activeTab === "youtube" && (
@@ -131,7 +131,7 @@ export default function AddSongForm({ onSubmit, uploading }) {
                         placeholder="URL de YouTube"
                         value={youtubeUrl}
                         onChange={(e) => setYoutubeUrl(e.target.value)}
-                        className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white placeholder-white/30 text-sm"
+                        className="w-full bg-campo border border-linea rounded-lg px-3 py-2 text-texto placeholder-white/30 text-sm"
                     />
                 )}
 
@@ -141,7 +141,7 @@ export default function AddSongForm({ onSubmit, uploading }) {
                             type="file"
                             accept="audio/*"
                             onChange={(e) => handleFileChange(e, setAudioFile)}
-                            className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white/60 text-sm file:mr-2 file:px-2 file:rounded file:border-0 file:bg-pink-500 file:text-white"
+                            className="w-full bg-campo border border-linea rounded-lg px-3 py-2 text-suave text-sm file:mr-2 file:px-2 file:rounded file:border-0 file:bg-acento file:text-sobre-acento"
                         />
                         {portadaPreview && (
                             <img src={portadaPreview} alt="Portada" className="w-16 h-16 rounded object-cover" />
@@ -155,7 +155,7 @@ export default function AddSongForm({ onSubmit, uploading }) {
                         placeholder="URL de audio (MP3, WAV, etc)"
                         value={urlStream}
                         onChange={(e) => setUrlStream(e.target.value)}
-                        className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white placeholder-white/30 text-sm"
+                        className="w-full bg-campo border border-linea rounded-lg px-3 py-2 text-texto placeholder-white/30 text-sm"
                     />
                 )}
             </div>
@@ -164,7 +164,7 @@ export default function AddSongForm({ onSubmit, uploading }) {
             <button
                 type="submit"
                 disabled={uploading}
-                className="w-full bg-pink-500 hover:bg-pink-400 disabled:bg-pink-500/50 text-white py-2 rounded-lg font-medium text-sm transition-colors"
+                className="w-full bg-acento hover:bg-acento disabled:bg-acento/50 text-sobre-acento py-2 rounded-lg font-medium text-sm transition-colors"
             >
                 {uploading ? "⏳ Agregando..." : "➕ Agregar a la cola"}
             </button>

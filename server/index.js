@@ -99,7 +99,7 @@ io.on("connection", async (socket) => {
     }
 });
 
-app.get("/", (_, res) => res.send("☁️ WhatsAppn't Server"));
+// La raíz sirve la app (express.static, más abajo): así frontend y sockets pueden vivir en un mismo server
 app.get("/health", (_, res) => res.json({ status: "ok", users: connectedUsers.size }));
 
 const GIPHY_API_KEY = process.env.GIPHY_API_KEY;

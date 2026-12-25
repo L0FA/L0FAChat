@@ -75,40 +75,40 @@ export default function Settings({ open, onClose }) {
     return createPortal(
         <div className="fixed inset-0 z-10000 flex items-center justify-center bg-black/70" onClick={onClose}>
             <div 
-                className="bg-[#1e1e1e] border border-white/20 rounded-2xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto"
+                className="superficie-fuerte p-6 w-full max-w-md max-h-[80vh] overflow-y-auto"
                 onClick={e => e.stopPropagation()}
             >
                 <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-white font-bold text-xl">⚙️ Configuración</h2>
-                    <button onClick={onClose} className="text-white/50 hover:text-white">✕</button>
+                    <h2 className="text-texto font-bold text-xl">⚙️ Configuración</h2>
+                    <button onClick={onClose} className="text-suave hover:text-texto">✕</button>
                 </div>
 
                 <div className="space-y-6">
                     {/* Ringtone */}
-                    <div className="bg-white/5 rounded-xl p-4">
+                    <div className="bg-campo rounded-xl p-4">
                         <div className="flex items-center gap-2 mb-3">
                             <span className="text-xl">🔔</span>
-                            <span className="text-white font-medium">Ringtone de llamada</span>
+                            <span className="text-texto font-medium">Ringtone de llamada</span>
                         </div>
                         
-                        <div className="text-white/60 text-xs mb-3">Selecciona un tono:</div>
+                        <div className="text-suave text-xs mb-3">Selecciona un tono:</div>
                         <div className="flex flex-col gap-2">
                             {defaultRingtones.map((r) => (
                                 <button
                                     key={r.url}
                                     onClick={() => handleSelectRingtone(r.url)}
                                     className={`flex items-center justify-between px-3 py-2 rounded-lg transition ${
-                                        ringtone === r.url ? "bg-pink-500/20 border border-pink-500" : "bg-white/5 hover:bg-white/10"
+                                        ringtone === r.url ? "bg-acento/20 border border-acento" : "bg-campo hover:bg-campo"
                                     }`}
                                 >
-                                    <span className="text-white text-sm">{r.name}</span>
-                                    {ringtone === r.url && <span className="text-pink-400">✓</span>}
+                                    <span className="text-texto text-sm">{r.name}</span>
+                                    {ringtone === r.url && <span className="text-acento">✓</span>}
                                 </button>
                             ))}
                         </div>
 
                         <div className="mt-4">
-                            <div className="text-white/60 text-xs mb-2">O sube tu propio archivo (MP3/WAV):</div>
+                            <div className="text-suave text-xs mb-2">O sube tu propio archivo (MP3/WAV):</div>
                             <input
                                 type="file"
                                 ref={fileInputRef}
@@ -118,13 +118,13 @@ export default function Settings({ open, onClose }) {
                             />
                             <button
                                 onClick={() => fileInputRef.current?.click()}
-                                className="w-full bg-white/10 hover:bg-white/20 text-white text-sm px-3 py-2 rounded-lg transition"
+                                className="w-full bg-campo hover:bg-campo text-texto text-sm px-3 py-2 rounded-lg transition"
                             >
                                 📁 Subir archivo
                             </button>
                             {customRingtone && (
                                 <div className="mt-2 flex items-center justify-between">
-                                    <span className="text-white/80 text-sm truncate">🎵 {customRingtone}</span>
+                                    <span className="text-suave text-sm truncate">🎵 {customRingtone}</span>
                                     <button onClick={clearCustomRingtone} className="text-red-400 text-xs">✕</button>
                                 </div>
                             )}
@@ -141,10 +141,10 @@ export default function Settings({ open, onClose }) {
                     </div>
 
                     {/* Notificación */}
-                    <div className="bg-white/5 rounded-xl p-4">
+                    <div className="bg-campo rounded-xl p-4">
                         <div className="flex items-center gap-2 mb-3">
                             <span className="text-xl">💬</span>
-                            <span className="text-white font-medium">Sonido de mensaje</span>
+                            <span className="text-texto font-medium">Sonido de mensaje</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                             {notificationOptions.map((opt) => (
@@ -153,8 +153,8 @@ export default function Settings({ open, onClose }) {
                                     onClick={() => handleNotificationChange(opt.value)}
                                     className={`text-xs px-2 py-2 rounded-lg transition cursor-pointer ${
                                         notificationSound === opt.value
-                                            ? "bg-pink-500/50 border border-pink-400"
-                                            : "bg-white/10 border border-transparent hover:bg-white/20"
+                                            ? "bg-acento/50 border border-acento"
+                                            : "bg-campo border border-transparent hover:bg-campo"
                                     }`}
                                 >
                                     {opt.label}
@@ -164,10 +164,10 @@ export default function Settings({ open, onClose }) {
                     </div>
 
                     {/* Typing */}
-                    <div className="bg-white/5 rounded-xl p-4">
+                    <div className="bg-campo rounded-xl p-4">
                         <div className="flex items-center gap-2 mb-3">
                             <span className="text-xl">⌨️</span>
-                            <span className="text-white font-medium">Sonido de escritura</span>
+                            <span className="text-texto font-medium">Sonido de escritura</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                             {typingOptions.map((opt) => (
@@ -176,8 +176,8 @@ export default function Settings({ open, onClose }) {
                                     onClick={() => handleTypingChange(opt.value)}
                                     className={`text-xs px-2 py-2 rounded-lg transition cursor-pointer ${
                                         typingSound === opt.value
-                                            ? "bg-pink-500/50 border border-pink-400"
-                                            : "bg-white/10 border border-transparent hover:bg-white/20"
+                                            ? "bg-acento/50 border border-acento"
+                                            : "bg-campo border border-transparent hover:bg-campo"
                                     }`}
                                 >
                                     {opt.label}
@@ -189,7 +189,7 @@ export default function Settings({ open, onClose }) {
 
                 <button
                     onClick={onClose}
-                    className="mt-6 w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-xl font-bold"
+                    className="mt-6 w-full bg-acento hover:bg-pink-600 text-sobre-acento py-3 rounded-xl font-bold"
                 >
                     ✓ Listo
                 </button>
