@@ -21,8 +21,14 @@ const server = createServer(app);
 const port = process.env.PORT ?? 3000;
 
 const io = new Server(server, {
-    cors: { 
-        origin: ["https://chat.portfolioslf.com", "https://l0fachat.online", "http://localhost:5173", "http://localhost:8080", "http://localhost:3000"], 
+    cors: {
+        // Dominios que pueden abrir el chat. Faltaba el actual (lofachat) y el navegador bloqueaba la conexión;
+        // CORS_ORIGINS (separados por coma) suma otros sin tocar el código.
+        origin: [
+            "https://lofachat.portfolioslf.com",
+            "http://localhost:5173", "http://localhost:8080", "http://localhost:3000",
+            ...(process.env.CORS_ORIGINS || "").split(",").map((o) => o.trim()).filter(Boolean),
+        ],
         methods: ["GET", "POST"],
         credentials: true
     },

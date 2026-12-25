@@ -1,13 +1,16 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { io } from "socket.io-client";
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
 
 export function useSocket(nombreUsuario, password = "") {
-    const socket = useMemo(() => {
-        if (!nombreUsuario) return null;
+    // La conexión se abre en un efecto y se cierra al desmontar o cambiar de usuario. Antes se creaba en un
+    // useMemo: StrictMode (dev) abría dos sockets y los mensajes quedaban repartidos, y el viejo nunca se cerraba.
+    const [socket, setSocket] = useState(null);
+    useEffect(() => {
+        if (!nombreUsuario) return;
         console.log("🔌 [SOCKET] Conectando a:", SOCKET_URL, "con usuario:", nombreUsuario);
-        return io(SOCKET_URL, {
+        const s = io(SOCKET_URL, {
             auth: { NombreUsuario: nombreUsuario, password },
             transports: ["polling", "websocket"],
             reconnection: true,
@@ -15,8 +18,15 @@ export function useSocket(nombreUsuario, password = "") {
             reconnectionDelay: 500,
             reconnectionDelayMax: 2000,
             timeout: 20000,
-            forceNew: false
+            forceNew: true,
         });
+        // Conectarse a un sistema externo (el server) es justo lo que resuelve un efecto
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSocket(s);
+        return () => {
+            s.disconnect();
+            setSocket(null);
+        };
     }, [nombreUsuario, password]);
 
     const [connected, setConnected] = useState(false);
@@ -58,7 +68,6 @@ export function useSocket(nombreUsuario, password = "") {
             socket.off("Error");
             socket.off("Admin Password Required");
             socket.off("Login Exitoso");
-            // NO disconnect - el socket persiste
         };
     }, [socket]);
 
