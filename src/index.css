@@ -1,25 +1,111 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/instrument-sans";
+
+/* ============================================
+   Tokens. El TEMA pone la paleta (--acento, --tinte, --texto, --suave: los escribe useTheme desde el registro)
+   y el ESTILO (data-estilo en <html>) pone la forma: paneles, bordes, radios, tipografía y sombras.
+   Los componentes usan solo estas clases: bg-panel, bg-panel-fuerte, bg-campo, border-linea, text-texto,
+   text-suave, bg-acento, text-sobre-acento, rounded-ui, rounded-burbuja, y .superficie / .superficie-fuerte.
+   ============================================ */
+@theme {
+    --font-sans: var(--fuente), system-ui, sans-serif;
+    --color-acento: var(--acento);
+    --color-texto: var(--texto);
+    --color-suave: var(--suave);
+    --color-panel: var(--panel);
+    --color-panel-fuerte: var(--panel-fuerte);
+    --color-campo: var(--campo);
+    --color-linea: var(--linea);
+    --color-sobre-acento: var(--sobre-acento);
+    --radius-ui: var(--radio);
+    --radius-burbuja: var(--radio-burbuja);
+}
 
 :root {
+    /* Valores del tema Clásico hasta que useTheme aplica el elegido */
+    --acento: #8b7cf6;
+    --tinte: 22 20 44;
+    --texto: #eeeaff;
+    --suave: #a49fc4;
     --app-height: 100dvh;
-    --bg-primary: #0f172a;
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --accent: #6366f1;
-    --accent-hover: #4f46e5;
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --glass-blur: 12px;
-    --radius-msg: 18px;
+
+    --fondo: color-mix(in srgb, rgb(var(--tinte)), black 45%);
+    --sobre-acento: color-mix(in srgb, rgb(var(--tinte)), black 40%);
+    --campo: rgb(255 255 255 / 0.06);
+    --linea: rgb(255 255 255 / 0.1);
+}
+:root[data-claro="true"] {
+    --fondo: rgb(var(--tinte));
+    --sobre-acento: #ffffff;
+    --campo: rgb(0 0 0 / 0.05);
+    --linea: rgb(0 0 0 / 0.09);
+}
+
+/* Glass (por defecto): paneles translúcidos y desenfocados, el fondo animado se ve a través */
+:root,
+[data-estilo="glass"] {
+    --fuente: "Figtree Variable";
+    --panel: rgb(var(--tinte) / 0.5);
+    --panel-fuerte: rgb(var(--tinte) / 0.82);
+    --desenfoque: 18px;
+    --radio: 14px;
+    --radio-burbuja: 18px;
+    --sombra: 0 12px 32px -16px rgb(0 0 0 / 0.55);
+}
+
+/* Lo-fi: más opaco, esquinas grandes, borde teñido del acento y sombra corrida, como papel recortado */
+[data-estilo="lofi"] {
+    --fuente: "Nunito Variable";
+    --panel: rgb(var(--tinte) / 0.78);
+    --panel-fuerte: rgb(var(--tinte) / 0.94);
+    --desenfoque: 6px;
+    --radio: 22px;
+    --radio-burbuja: 22px;
+    --linea: color-mix(in srgb, var(--acento) 30%, transparent);
+    --sombra: 0 4px 0 color-mix(in srgb, rgb(var(--tinte)), black 50%);
+}
+
+/* Minimal: superficies sólidas, sin desenfoque ni sombras; el fondo animado se atenúa (ThemeBackground) */
+[data-estilo="minimal"] {
+    --fuente: "Instrument Sans Variable";
+    --panel: rgb(var(--tinte));
+    --panel-fuerte: rgb(var(--tinte));
+    --desenfoque: 0px;
+    --radio: 8px;
+    --radio-burbuja: 12px;
+    --sombra: none;
+}
+
+/* Un contenedor con data-estilo propio (las miniaturas del selector) aplica también su tipografía */
+[data-estilo] {
+    font-family: var(--fuente), system-ui, sans-serif;
+}
+
+@layer components {
+    .superficie,
+    .superficie-fuerte {
+        background: var(--panel);
+        border: 1px solid var(--linea);
+        border-radius: var(--radio);
+        box-shadow: var(--sombra);
+        backdrop-filter: blur(var(--desenfoque));
+        -webkit-backdrop-filter: blur(var(--desenfoque));
+    }
+    .superficie-fuerte {
+        background: var(--panel-fuerte);
+    }
 }
 
 html, body {
     height: 100dvh;
     width: 100%;
     overflow: hidden;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
     /* Evitar scroll elástico en iOS */
     position: fixed;
 }
@@ -31,65 +117,63 @@ html, body {
     flex-direction: column;
 }
 
-/* Scrollbar Moderno */
+:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+}
+
+::selection {
+    background: color-mix(in srgb, var(--acento) 40%, transparent);
+}
+
+/* Scrollbar */
 ::-webkit-scrollbar {
-    width: 4px;
+    width: 6px;
 }
 ::-webkit-scrollbar-track {
     background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--linea);
     border-radius: 10px;
 }
-::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.2);
-}
 
-/* Animaciones Globales */
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
 }
-
 .animate-fade-in {
     animation: fadeIn 0.25s ease-out forwards;
 }
 
-/* Estilos de Burbujas de Chat (Glassmorphism) */
+/* Burbujas de mensajes: las propias con el acento, las ajenas como panel */
 .message-bubble {
-    @apply relative max-w-[88%] sm:max-w-[80%] px-4 py-2.5 shadow-lg transition-all duration-200;
-    backdrop-filter: blur(var(--glass-blur));
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    border: 1px solid var(--glass-border);
+    @apply relative max-w-[88%] sm:max-w-[80%] px-4 py-2.5 transition-colors duration-200;
+    border-radius: var(--radio-burbuja);
 }
-
 .message-mine {
-    @apply self-end rounded-2xl rounded-tr-none bg-indigo-600/70 border-indigo-500/50;
+    @apply self-end;
+    background: var(--acento);
+    color: var(--sobre-acento);
+    border-bottom-right-radius: 6px;
 }
-
 .message-other {
-    @apply self-start rounded-2xl rounded-tl-none bg-white/40 border-white/30;
+    @apply self-start;
+    background: var(--panel-fuerte);
+    border: 1px solid var(--linea);
+    border-bottom-left-radius: 6px;
+    backdrop-filter: blur(var(--desenfoque));
+    -webkit-backdrop-filter: blur(var(--desenfoque));
 }
-
-/* Ajustes para Mobile y Teclado */
 @media (max-width: 640px) {
     .message-bubble {
         @apply px-3 py-2 text-[0.9rem];
     }
 }
 
-/* Temas Dinámicos - Optimizados */
-.theme-rosa { --bg-primary: #fff1f2; --text-primary: #881337; --accent: #fb7185; --glass-bg: rgba(255, 241, 242, 0.3); --glass-border: rgba(251, 113, 133, 0.2); }
-.theme-dark { --bg-primary: #0a0a0f; --text-primary: #f1f5f9; --accent: #38bdf8; --glass-bg: rgba(255, 255, 255, 0.05); --glass-border: rgba(255, 255, 255, 0.1); }
-.theme-neon { --bg-primary: #0a0a1a; --text-primary: #86efac; --accent: #22c55e; --glass-bg: rgba(34, 197, 94, 0.08); --glass-border: rgba(34, 197, 94, 0.25); }
-.theme-cyberpunk { --bg-primary: #0f0524; --text-primary: #f9a8d4; --accent: #f472b6; --glass-bg: rgba(255, 0, 128, 0.06); --glass-border: rgba(255, 0, 128, 0.2); }
-.theme-matrix { --bg-primary: #000500; --text-primary: #00ff41; --accent: #00ff41; --glass-bg: rgba(0, 255, 65, 0.05); --glass-border: rgba(0, 255, 65, 0.15); }
-.theme-retro { --bg-primary: #fef3c7; --text-primary: #92400e; --accent: #f59e0b; --glass-bg: rgba(245, 158, 11, 0.08); --glass-border: rgba(245, 158, 11, 0.2); }
-.theme-ocean { --bg-primary: #f0f9ff; --text-primary: #075985; --accent: #0ea5e9; --glass-bg: rgba(14, 165, 233, 0.08); --glass-border: rgba(14, 165, 233, 0.15); }
-.theme-forest { --bg-primary: #f0fdf4; --text-primary: #166534; --accent: #22c55e; --glass-bg: rgba(34, 197, 94, 0.06); --glass-border: rgba(34, 197, 94, 0.15); }
-.theme-galaxy { --bg-primary: #0c0a1f; --text-primary: #e9d5ff; --accent: #8b5cf6; --glass-bg: rgba(139, 92, 246, 0.08); --glass-border: rgba(139, 92, 246, 0.2); }
-.theme-vaporwave { --bg-primary: #2e1065; --text-primary: #f9a8d4; --accent: #22d3ee; --glass-bg: rgba(34, 211, 238, 0.06); --glass-border: rgba(34, 211, 238, 0.15); }
-.theme-fire { --bg-primary: #0f0500; --text-primary: #fca5a5; --accent: #ef4444; --glass-bg: rgba(239, 68, 68, 0.06); --glass-border: rgba(239, 68, 68, 0.15); }
-.theme-minimal { --bg-primary: #fafafa; --text-primary: #1e293b; --accent: #64748b; --glass-bg: rgba(100, 116, 139, 0.05); --glass-border: rgba(100, 116, 139, 0.12); }
-.theme-darkpink { --bg-primary: #120818; --text-primary: #f0abfc; --accent: #ec4899; --glass-bg: rgba(236, 72, 153, 0.08); --glass-border: rgba(236, 72, 153, 0.2); }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+    }
+}

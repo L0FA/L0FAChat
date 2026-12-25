@@ -1,38 +1,23 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useChat } from "../hooks/useChat";
+import { TEMAS, ESTILOS, temaPorId } from "../components/themes/registry";
 
-const THEMES = [
-    "default", "rosa", "dark", "darkpink", "neon",
-    "cyberpunk", "matrix", "retro", "ocean", "forest",
-    "galaxy", "vaporwave", "fire", "custom"
-];
-
+// Vuelca la paleta del tema activo (o del que se está previsualizando) a variables CSS en <html>,
+// junto con data-estilo y data-claro, que index.css usa para la forma de la interfaz.
 export function useTheme() {
-    const { theme, changeTheme } = useChat();
-    const [customTheme, setCustomThemeState] = useState(() => {
-        const saved = localStorage.getItem("chat-custom-theme");
-        return saved ? JSON.parse(saved) : null;
-    });
+    const { theme, changeTheme, estilo, changeEstilo, previewTheme, setPreviewTheme } = useChat();
+    const visible = temaPorId(previewTheme ?? theme);
 
     useEffect(() => {
-        THEMES.filter(t => t !== "default" && t !== "custom").forEach(t => {
-            document.documentElement.classList.remove(`theme-${t}`);
-        });
+        const root = document.documentElement;
+        root.style.setProperty("--acento", visible.acento);
+        root.style.setProperty("--tinte", visible.tinte);
+        root.style.setProperty("--texto", visible.texto);
+        root.style.setProperty("--suave", visible.suave);
+        root.dataset.claro = visible.claro ? "true" : "false";
+        root.dataset.estilo = estilo;
+        root.style.colorScheme = visible.claro ? "light" : "dark";
+    }, [visible, estilo]);
 
-        if (theme !== "default" && theme !== "custom") {
-            document.documentElement.classList.add(`theme-${theme}`);
-        }
-
-        if (theme === "custom" && customTheme) {
-            document.documentElement.style.setProperty("--custom-bg", customTheme.bg);
-            document.documentElement.style.setProperty("--custom-text", customTheme.text);
-        }
-    }, [theme, customTheme]);
-
-    const setCustomTheme = (data) => {
-        setCustomThemeState(data);
-        localStorage.setItem("chat-custom-theme", JSON.stringify(data));
-    };
-
-    return { theme, changeTheme, THEMES, customTheme, setCustomTheme };
+    return { theme, changeTheme, estilo, changeEstilo, previewTheme, setPreviewTheme, temaVisible: visible, TEMAS, ESTILOS };
 }

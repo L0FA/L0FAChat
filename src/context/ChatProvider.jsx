@@ -7,6 +7,8 @@ export function ChatProvider({ children }) {
     const [avatar, setAvatar] = useState(() => localStorage.getItem("UserAvatar") || "😀");
     const [messages, setMessages] = useState([]);
     const [theme, setTheme] = useState(() => localStorage.getItem("chat-theme") || "default");
+    const [estilo, setEstilo] = useState(() => localStorage.getItem("chat-estilo") || "glass");
+    const [previewTheme, setPreviewTheme] = useState(null); // tema que se ve mientras se pasa el mouse en el selector
     const [connectedUsers, setConnectedUsers] = useState(() => {
         const saved = localStorage.getItem("connected-users");
         return saved ? JSON.parse(saved) : [];
@@ -87,6 +89,11 @@ export function ChatProvider({ children }) {
         localStorage.setItem("chat-theme", name);
     }, []);
 
+    const changeEstilo = useCallback((id) => {
+        setEstilo(id);
+        localStorage.setItem("chat-estilo", id);
+    }, []);
+
     const changeRoom = useCallback((roomId) => {
         const targetRoom = roomId || "sala-global";
         setCurrentRoom(targetRoom);
@@ -148,7 +155,7 @@ export function ChatProvider({ children }) {
         <ChatContext.Provider value={{
             user, password, login, avatar, updateProfile,
             messages, setMessages, setBatchMessages, clearMessages, addMessage, prependMessages, updateMessage, removeMessage, updateReaction,
-            theme, changeTheme,
+            theme, changeTheme, estilo, changeEstilo, previewTheme, setPreviewTheme,
             connectedUsers, setConnectedUsers: handleSetConnectedUsers,
             adminsList, setAdminsList: handleSetAdminsList,
             replyingTo, setReplyingTo,
