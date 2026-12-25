@@ -18,7 +18,7 @@ import UserInfoModal from "./UserInfoModal";
 
 export default function Chat() {
     const { user, password, avatar, messages, prependMessages, typingUsers, lightboxSrc, setLightboxSrc, currentRoom, connectedUsers, setConnectedUsers, addUserRoom, adminsList, setAdminsList } = useChat();
-    const { socket, connected: isConnected, isAdmin: userIsAdmin } = useSocket(user, password);
+    const { socket } = useSocket(user, password);
     const { theme } = useTheme();
     
     const { historialListo, hasMore, loadOlder } = useMessages(socket, currentRoom);

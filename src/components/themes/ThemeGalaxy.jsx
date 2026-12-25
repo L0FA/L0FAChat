@@ -5,7 +5,6 @@
 export function createGalaxyAnimation(ctx, canvas) {
     let animId = null;
     let stopped = false;
-    let time = 0;
 
     const centerX = canvas.width / 2;
     const centerY = canvas.height / 2;
@@ -94,7 +93,6 @@ export function createGalaxyAnimation(ctx, canvas) {
 
     const animate = () => {
         if (stopped) return;
-        time += 0.004;
 
         ctx.fillStyle = "#010005";
         ctx.fillRect(0, 0, canvas.width, canvas.height);

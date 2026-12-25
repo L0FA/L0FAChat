@@ -26,6 +26,7 @@ export default function MusicApp({ socket, open, onClose }) {
     const [tab, setTab] = useState("cola");
     const [searchQuery, setSearchQuery] = useState("");
     const [searchResults, setSearchResults] = useState([]);
+    const [searching, setSearching] = useState(false); // faltaba: searchYouTube lo usaba y la búsqueda tiraba ReferenceError
     
     const [titulo, setTitulo] = useState("");
     const [artista, setArtista] = useState("");
@@ -72,7 +73,7 @@ export default function MusicApp({ socket, open, onClose }) {
             setCanciones(prev => prev.filter(c => c.id !== cancionId));
         };
 
-        const handleSync = ({ accion, currentTime: time, cancionId }) => {
+        const handleSync = ({ accion, cancionId }) => {
             if (accion === "play") {
                 setIsPlaying(true);
                 if (cancionId) {
@@ -318,12 +319,12 @@ export default function MusicApp({ socket, open, onClose }) {
         }
     }, [cancionActual, isPlaying]);
 
+    // Montar al abrir se ajusta en el render; al cerrar se espera la animación de salida (300 ms).
+    if (open && !show) setShow(true);
     useEffect(() => {
-        if (open) setShow(true);
-        else {
-            const t = setTimeout(() => setShow(false), 300);
-            return () => clearTimeout(t);
-        }
+        if (open) return;
+        const t = setTimeout(() => setShow(false), 300);
+        return () => clearTimeout(t);
     }, [open]);
 
     if (!show) return null;
@@ -387,7 +388,7 @@ export default function MusicApp({ socket, open, onClose }) {
                         <div className="p-3">
                             <div className="flex gap-2">
                                 <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && searchYouTube(searchQuery)} className="flex-1 bg-white/10 text-white text-xs rounded-lg px-3 py-2" />
-                                <button onClick={() => searchYouTube(searchQuery)} className="bg-pink-400 p-2 rounded-lg">🔍</button>
+                                <button onClick={() => searchYouTube(searchQuery)} disabled={searching} aria-label="Buscar en YouTube" className="bg-pink-400 p-2 rounded-lg disabled:opacity-60">{searching ? "…" : "🔍"}</button>
                             </div>
                             {searchResults.map(v => (
                                 <div key={v.id.videoId} className="flex gap-2 p-2 hover:bg-white/5 cursor-pointer" onClick={() => addFromSearch(v)}>

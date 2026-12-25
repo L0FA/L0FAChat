@@ -21,7 +21,7 @@ import {
     createDefaultAnimation
 } from "./themes";
 
-const activeAnimations = new WeakMap();
+
 
 const THEME_ANIMATIONS = {
     rosa: createRosaAnimation,

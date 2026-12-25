@@ -23,6 +23,8 @@ export function useMessages(socket, currentRoom = null) {
         console.log("🧹 [MESSAGES] Cambiando a sala:", currentRoom, "- Limpiando chat");
         clearMessages();
         oldestTimestamp.current = null;
+        // Reset atado al pedido de mensajes de la sala nueva (sistema externo): es el uso correcto de un efecto.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setHistorialListo(false);
         setHasMore(false);
 

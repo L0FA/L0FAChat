@@ -27,7 +27,7 @@ const io = new Server(server, {
         credentials: true
     },
     transports: ["websocket", "polling"],
-    maxHttpBufferSize: 1e9
+    maxHttpBufferSize: 50e6 // 50 MB por mensaje (audios largos); 1 GB permitía tirar el server por memoria
 });
 
 const connectedUsers = new Map();
@@ -62,17 +62,30 @@ io.on("connection", async (socket) => {
             socket.broadcast.to(userRoom).emit("Estado Leído", { messageId });
         });
 
-        socket.on("Mensaje Visto", ({ messageId, seconds }) => {
-            if (!messageId || !seconds) return;
-            io.emit("Countdown Iniciado", { messageId, seconds });
-            setTimeout(async () => {
-                try {
-                    await db.execute({ sql: "DELETE FROM Mensajes WHERE id = ?", args: [messageId] });
-                    io.emit("Mensaje Autodestruido", { messageId });
-                } catch (e) {
-                    console.error("❌ ERROR SELF DESTRUCT:", e);
-                }
-            }, seconds * 1000);
+        // Solo se autodestruyen mensajes creados con destructSeconds > 0: los segundos y la sala salen de la base,
+        // no del cliente (antes cualquiera podía borrar cualquier mensaje mandando su id).
+        socket.on("Mensaje Visto", async ({ messageId } = {}) => {
+            if (!messageId) return;
+            try {
+                const { rows } = await db.execute({
+                    sql: "SELECT destructSeconds, room FROM Mensajes WHERE id = ? AND destructSeconds > 0",
+                    args: [messageId],
+                });
+                if (!rows.length) return;
+                const { destructSeconds: seconds, room } = rows[0];
+                const sala = room || "sala-global";
+                io.to(sala).emit("Countdown Iniciado", { messageId, seconds });
+                setTimeout(async () => {
+                    try {
+                        await db.execute({ sql: "DELETE FROM Mensajes WHERE id = ? AND destructSeconds > 0", args: [messageId] });
+                        io.to(sala).emit("Mensaje Autodestruido", { messageId });
+                    } catch (e) {
+                        console.error("❌ ERROR SELF DESTRUCT:", e);
+                    }
+                }, seconds * 1000);
+            } catch (e) {
+                console.error("❌ ERROR SELF DESTRUCT:", e);
+            }
         });
 
     } catch (err) {
@@ -84,7 +97,7 @@ app.get("/", (_, res) => res.send("☁️ WhatsAppn't Server"));
 app.get("/health", (_, res) => res.json({ status: "ok", users: connectedUsers.size }));
 
 const GIPHY_API_KEY = process.env.GIPHY_API_KEY;
-const TENOR_API_KEY = process.env.TENOR_API_KEY || "AIzaSyAyimkuYQYF_FXVALexPuGQctUWRURdCYQ";
+const TENOR_API_KEY = process.env.TENOR_API_KEY; // nunca en el código: el repo es público
 const GIPHY_BASE = "https://api.giphy.com/v1/gifs";
 const TENOR_BASE = "https://tenor.googleapis.com/v2";
 
@@ -108,7 +121,8 @@ app.get("/api/giphy/trending", async (_, res) => {
             const data = await response.json();
             return res.json(data);
         }
-        // Fallback a Tenor
+        // Fallback a Tenor; sin ninguna de las dos claves, el panel de GIFs queda vacío en vez de fallar
+        if (!TENOR_API_KEY) return res.json({ data: [] });
         const response = await fetchWithTimeout(`${TENOR_BASE}/featured?key=${TENOR_API_KEY}&limit=20`);
         const data = await response.json();
         const formatted = { data: (data.results || []).map(g => ({
@@ -132,7 +146,8 @@ app.get("/api/giphy/search", async (req, res) => {
             const data = await response.json();
             return res.json(data);
         }
-        // Fallback a Tenor
+        // Fallback a Tenor; sin ninguna de las dos claves, el panel de GIFs queda vacío en vez de fallar
+        if (!TENOR_API_KEY) return res.json({ data: [] });
         const response = await fetchWithTimeout(`${TENOR_BASE}/search?key=${TENOR_API_KEY}&q=${encodeURIComponent(q)}&limit=20`);
         const data = await response.json();
         const formatted = { data: (data.results || []).map(g => ({

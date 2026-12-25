@@ -144,10 +144,6 @@ function GifTab({ socket, onClose, currentRoom }) {
     const [loading, setLoading] = useState(false);
     const searchTimeout = useRef(null);
 
-    useEffect(() => {
-        loadGifs("trending");
-    }, []);
-
     const loadGifs = async (q) => {
         setLoading(true);
         try {
@@ -164,6 +160,13 @@ function GifTab({ socket, onClose, currentRoom }) {
         }
     };
 
+    // Trending al abrir; va después de declarar loadGifs (antes se usaba antes de existir).
+    useEffect(() => {
+        // Pedir datos a la API al montar es el uso esperado de un efecto (loadGifs marca loading al arrancar).
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        loadGifs("trending");
+    }, []);
+
     const handleSearch = (e) => {
         const q = e.target.value;
         setQuery(q);
@@ -174,6 +177,8 @@ function GifTab({ socket, onClose, currentRoom }) {
     };
 
     const sendGif = (url) => {
+        // Solo corre en onClick (ver el botón del GIF); el lint no lo distingue de un cálculo en el render.
+        // eslint-disable-next-line react-hooks/purity
         socket?.emit("GIF en Chat", { url, timestamp: Date.now(), room: currentRoom });
         onClose();
     };

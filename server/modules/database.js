@@ -4,16 +4,18 @@
 // ============================================
 
 import { createClient } from "@libsql/client/web";
+import { createRequire } from "node:module";
 import process from "node:process";
 
 let _db;
 
+// Producción: Turso por HTTP (cliente web). Desarrollo y tests: DB_URL=file:local.db usa SQLite local
+// con el cliente de Node, que se carga solo en ese caso para no sumar el binario nativo en producción.
 export function getDb() {
     if (!_db) {
-        _db = createClient({
-            url: process.env.DB_URL,
-            authToken: process.env.DB_TOKEN,
-        });
+        const url = process.env.DB_URL;
+        const crear = url?.startsWith("file:") ? createRequire(import.meta.url)("@libsql/client").createClient : createClient;
+        _db = crear({ url, authToken: process.env.DB_TOKEN });
     }
     return _db;
 }
@@ -98,7 +100,7 @@ export async function initDatabase() {
     for (const col of columnsToAdd) {
         try {
             await db.execute(`ALTER TABLE Mensajes ADD COLUMN ${col.name} ${col.type}`);
-        } catch (e) {
+        } catch {
             // Ignorar error si la columna ya existe
         }
     }
@@ -118,7 +120,6 @@ export async function initDatabase() {
     await db.execute("CREATE INDEX IF NOT EXISTS idx_mensajes_room_ts ON Mensajes(room, timestamp DESC)");
     await db.execute("CREATE INDEX IF NOT EXISTS idx_mensajes_room ON Mensajes(room)");
     await db.execute("CREATE INDEX IF NOT EXISTS idx_reacciones_msg ON Reacciones(messageId)");
-    await db.execute("CREATE INDEX IF NOT EXISTS idx_miembros_usuario ON MiembrosSala(usuario)");
     console.log("🚀 Índices de rendimiento verificados");
 
     // Tabla Canciones
@@ -152,12 +153,14 @@ export async function initDatabase() {
         CREATE TABLE IF NOT EXISTS MiembrosSala (
             salaId TEXT,
             usuario TEXT,
-            rol TEXT DEFAULT "miembro",
+            rol TEXT DEFAULT 'miembro',
             esAdmin INTEGER DEFAULT 0,
             joinedAt INTEGER,
             PRIMARY KEY (salaId, usuario)
         )
     `);
+    // Va después de crear la tabla: antes estaba arriba y una base nueva no llegaba a arrancar
+    await db.execute("CREATE INDEX IF NOT EXISTS idx_miembros_usuario ON MiembrosSala(usuario)");
 
     console.log("✅ Base de datos inicializada");
 }

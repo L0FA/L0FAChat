@@ -12,15 +12,12 @@ export default defineConfig({
             usePolling: true
         },
         proxy: {
-            "/api": "https://chat-en-vivo-ymsf.onrender.com",
+            "/api": "http://localhost:3000", // el server local (npm start)
             "/socket.io": {
-                target: "https://chat-en-vivo-ymsf.onrender.com",
+                target: "http://localhost:3000",
                 ws: true,
                 changeOrigin: true
             }
         }
-    },
-    build: {
-        sourcemap: true
     }
 });

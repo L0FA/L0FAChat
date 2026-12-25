@@ -216,14 +216,14 @@ export async function setupMessages(io, socket, connectedUsers) {
         const targetRoom = room || user.sala || "sala-global";
         if (!checkAdminRoomAccess(targetRoom, user.nombre)) return cb?.({ status: "error" });
         try {
-            if (isAdmin) {
-                await db.execute({ sql: "DELETE FROM Mensajes WHERE id = ?", args: [messageId] });
-            } else {
-                await db.execute({ sql: "DELETE FROM Mensajes WHERE id = ? AND user = ?", args: [messageId, user.nombre] });
-            }
+            const res = isAdmin
+                ? await db.execute({ sql: "DELETE FROM Mensajes WHERE id = ?", args: [messageId] })
+                : await db.execute({ sql: "DELETE FROM Mensajes WHERE id = ? AND user = ?", args: [messageId, user.nombre] });
+            // Sin esto, un mensaje ajeno no se borraba pero igual desaparecía de las pantallas de toda la sala
+            if (!res.rowsAffected) return cb?.({ status: "error", message: "No tienes permiso" });
             io.to(targetRoom).emit("Mensaje Eliminado", { messageId });
             cb?.({ status: "ok" });
-        } catch (e) { cb?.({ status: "error" }); }
+        } catch { cb?.({ status: "error" }); }
     });
 
     // ---- REACCIÓN ----

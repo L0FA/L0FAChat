@@ -1,6 +1,6 @@
-# 💬 Whatsappn't (aka Chat en Vivo)
+# 💬 L0FAChat
 
-¡Bienvenido a **Whatsappn't**! Una aplicación de chat full-stack, en tiempo real y rica en funcionalidades construida sobre **React**, **Vite** y **Node.js**.
+¡Bienvenido a **L0FAChat**! Una aplicación de chat full-stack, en tiempo real y rica en funcionalidades construida sobre **React**, **Vite** y **Node.js**.
 
 Este proyecto se concibió inicialmente como *chat-en-vivo*, pero fue refactorizado y migrado por completo hacia una arquitectura de frontend web moderna y unificada en un solo repositorio (Monorepo), acoplándose perfectamente a un backend ligero y ridículamente rápido potenciado por WebSockets.
 
@@ -22,36 +22,44 @@ Este proyecto se concibió inicialmente como *chat-en-vivo*, pero fue refactoriz
 - **Frontend:** React 19, Vite, TailwindCSS v4, Canvas API.
 - **Backend:** Node.js, Express, Socket.IO v4.
 - **Base de Datos:** SQLite / [libSQL](https://turso.tech) (Turso).
-- **Librerías Extra:** `emoji-picker-element` para stickers/reacciones, `open-graph-scraper` para visualización previa de enlaces en el chat.
+- **Librerías Extra:** `emoji-picker-element` para stickers/reacciones.
 
-## 📦 Instalación y Desarrollo Local
+## 📦 Desarrollo local
 
-### 1. Arrancar Proyecto
+Requiere Node 22+.
 
-Para instalar todas las dependencias necesarias de Front y Back:
 ```bash
 npm install
+cp .env.example .env   # y completá lo que necesites (ver abajo)
+npm start              # server + sockets en http://localhost:3000
+npm run dev            # frontend con hot-reload en http://localhost:8080 (proxy a :3000)
 ```
 
-Para jugar con el FrontEnd en estado de desarrollo rápido con Hot-Reload:
+Sin Turso, usá una base SQLite local: `DB_URL=file:local.db` (se crea sola al arrancar).
+
+### Variables de entorno
+
+| Variable | Para qué |
+| --- | --- |
+| `DB_URL` / `DB_TOKEN` | Turso en producción, o `file:local.db` en local (sin token) |
+| `ADMINS` | Nombres de admin, separados por coma |
+| `GIPHY_API_KEY` / `TENOR_API_KEY` | Búsqueda de GIFs (con cualquiera alcanza; sin ninguna, el panel queda vacío) |
+| `PORT` | Puerto del server (por defecto 3000) |
+
+Las claves van solo en `.env` o en el panel del hosting: el repo es público.
+
+## ✅ Pruebas
+
 ```bash
-npm run dev
+npm run lint
+npm run test:smoke   # levanta el server contra una SQLite temporal y verifica las reglas de mensajes
 ```
 
-Para probar tu servidor de Sockets de manera local:
-```bash
-npm start
-```
+## ☁️ Producción
 
-## ☁️ Despliegue en Render (Producción)
+En producción: https://lofachat.portfolioslf.com. El server sirve el frontend compilado y los sockets en un solo puerto:
 
-Si vas a lanzar el servicio hacia las nubes ☁️, Whatsappn't te facilita la vida porque ahora *es todo bajo el mismo paraguas*.
-Conecta tu cuenta en Github a tu Web Service de Render.com indicando los siguientes comandos:
+- **Build:** `npm install && npm run build`
+- **Start:** `npm start`
 
-- **Build Command:** `npm install && npm run build`
-- **Start Command:** `npm start`
-
-Render se encargará de crear la carpeta `/dist/` con el empaquetado ultra-optimizado de Vite, e inmediatamente iniciará Node.js encendiendo la maquinaria de Express lista para servir tanto tú web como tu conexión Sockets usando solo un puerto dinámico.
-
----
-**Nota:** El límite original del Buffer P2P de Sockets fue incrementado desde su defecto a **50 MB** permitiendo subidas generosas de audios largos y pesados para todos en la sala.
+El límite por mensaje de socket es de **50 MB** (audios largos).

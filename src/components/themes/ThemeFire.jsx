@@ -87,8 +87,6 @@ export function createFireAnimation(ctx, canvas) {
         
         // Dibujamos el canvas de fuego estirado para cubrir el ancho
         // Lo dibujamos un poco más abajo para que la base caliente esté fuera de vista o justo en el borde
-        const scaleX = canvas.width / w;
-        const scaleY = canvas.height / h;
         ctx.drawImage(fireCanvas, 0, 0, w, h, 0, 0, canvas.width, canvas.height);
         ctx.restore();
 
