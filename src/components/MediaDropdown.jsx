@@ -6,6 +6,8 @@
 
 import { useState, useRef, useCallback } from "react";
 import { VoiceRecorder, AudioPreview, Camera, MediaPreview } from "./media";
+import { Camera as CameraIcon, Image as ImageIcon, Mic, Paperclip } from "lucide-react";
+import { usePresencia } from "../hooks/usePresencia";
 
 /**
  * Componente dropdown para seleccionar tipo de media
@@ -16,6 +18,7 @@ import { VoiceRecorder, AudioPreview, Camera, MediaPreview } from "./media";
 export default function MediaDropdown({ socket, currentRoom }) {
     // Estados del dropdown
     const [open, setOpen] = useState(false);
+    const { montado, saliendo } = usePresencia(open);
     
     // Estados de modales
     const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
@@ -26,6 +29,10 @@ export default function MediaDropdown({ socket, currentRoom }) {
 
     // Referencias
     const fileInputRef = useRef(null);
+    const abrirArchivo = () => {
+        fileInputRef.current?.click();
+        setOpen(false);
+    };
 
     // ============================================
     // 📁 SUBIR ARCHIVO
@@ -125,44 +132,34 @@ export default function MediaDropdown({ socket, currentRoom }) {
 
     return (
         <>
-            {/* Botón principal */}
             <div className="relative">
                 <button
                     type="button"
                     onClick={() => setOpen(o => !o)}
-                    className="superficie size-9 !rounded-full flex items-center justify-center text-lg hover:border-acento transition-colors shrink-0 text-texto cursor-pointer shadow-lg"
+                    aria-label="Adjuntar"
+                    aria-expanded={open}
+                    className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-suave transition-colors hover:bg-campo hover:text-texto ${open ? "bg-campo text-acento" : ""}`}
                 >
-                    📷
+                    <Paperclip size={18} className={`transition-transform duration-300 ${open ? "rotate-45" : ""}`} />
                 </button>
 
-                {/* Dropdown */}
-                {open && (
+                {montado && (
                     <>
                         <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-                        <div className="superficie-fuerte absolute bottom-12 right-0 z-50 min-w-44 overflow-hidden">
-                            <button
-                                onClick={() => { fileInputRef.current?.click(); setOpen(false); }}
-                                className="w-full text-left px-4 py-3 text-sm text-suave hover:bg-campo hover:text-texto transition flex items-center gap-3 cursor-pointer border-b border-linea"
-                            >
-                                <span className="text-lg">🖼️</span> Subir media
+                        <div className={`superficie-fuerte absolute bottom-12 left-0 z-50 min-w-48 overflow-hidden p-1 origin-bottom-left ${saliendo ? "salir" : "entrar-subir"}`}>
+                            <button onClick={abrirArchivo} className="flex w-full cursor-pointer items-center gap-3 rounded-ui px-3 py-2.5 text-left text-sm transition-colors hover:bg-campo">
+                                <ImageIcon size={16} className="text-acento" aria-hidden="true" /> Foto o video
                             </button>
-                            <button
-                                onClick={openCamera}
-                                className="w-full text-left px-4 py-3 text-sm text-suave hover:bg-campo hover:text-texto transition flex items-center gap-3 cursor-pointer border-b border-linea"
-                            >
-                                <span className="text-lg">📷</span> Usar cámara
+                            <button onClick={openCamera} className="flex w-full cursor-pointer items-center gap-3 rounded-ui px-3 py-2.5 text-left text-sm transition-colors hover:bg-campo">
+                                <CameraIcon size={16} className="text-acento" aria-hidden="true" /> Sacar con la cámara
                             </button>
-                            <button
-                                onClick={startVoice}
-                                className="w-full text-left px-4 py-3 text-sm text-suave hover:bg-campo hover:text-texto transition flex items-center gap-3 cursor-pointer"
-                            >
-                                <span className="text-lg">🎤</span> Mensaje de voz
+                            <button onClick={startVoice} className="flex w-full cursor-pointer items-center gap-3 rounded-ui px-3 py-2.5 text-left text-sm transition-colors hover:bg-campo">
+                                <Mic size={16} className="text-acento" aria-hidden="true" /> Mensaje de voz
                             </button>
                         </div>
                     </>
                 )}
             </div>
-
             {/* Input file oculto */}
             <input
                 ref={fileInputRef}
@@ -174,27 +171,12 @@ export default function MediaDropdown({ socket, currentRoom }) {
 
             {/* Voice Recorder */}
             {showVoiceRecorder && (
-                <VoiceRecorderWrapper 
-                    onSend={handleVoiceSend}
-                    onCancel={handleVoiceCancel}
-                    onAudioReady={handleAudioReady}
-                />
+                <VoiceRecorder onCancel={handleVoiceCancel} onAudioReady={handleAudioReady} />
             )}
 
             {/* Audio Preview */}
             {showAudioPreview && audioBlob && (
-                <AudioPreview 
-                    audioBlob={audioBlob}
-                    onSend={(dataUrl) => {
-        socket?.emit("Audio en Chat", { data: dataUrl, timestamp: Date.now(), room: currentRoom });
-                        setShowAudioPreview(false);
-                        setAudioBlob(null);
-                    }}
-                    onCancel={() => {
-                        setShowAudioPreview(false);
-                        setAudioBlob(null);
-                    }}
-                />
+                <AudioPreview audioBlob={audioBlob} onSend={handleVoiceSend} onCancel={handleVoiceCancel} />
             )}
 
             {/* Cámara */}
@@ -215,17 +197,4 @@ export default function MediaDropdown({ socket, currentRoom }) {
             )}
         </>
     );
-}
-
-// ============================================
-// 🎤 VOICE RECORDER WRAPPER - Wrapper que maneja el blob
-// ============================================
-
-function VoiceRecorderWrapper({ onSend, onCancel }) {
-    const handleSend = (dataUrl) => {
-        onSend(dataUrl);
-    };
-
-    // El componente interno maneja todo, simplemente lo renderizamos
-    return <VoiceRecorder onSend={handleSend} onCancel={onCancel} />;
 }

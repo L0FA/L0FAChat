@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../hooks/useTheme";
+import { usePresencia } from "../hooks/usePresencia";
 
 // Miniatura: muestra un cuadro de la animación y la anima en vivo solo mientras está activa (hover/foco),
 // así no corren 17 canvas a la vez.
@@ -57,6 +58,7 @@ function MiniaturaEstilo({ id }) {
 export default function ThemeSelector() {
     const { theme, changeTheme, estilo, changeEstilo, previewTheme, setPreviewTheme, TEMAS, ESTILOS } = useTheme();
     const [open, setOpen] = useState(false);
+    const { montado, saliendo } = usePresencia(open);
     const [pestaña, setPestaña] = useState("tema");
     const panelRef = useRef(null);
 
@@ -84,7 +86,7 @@ export default function ThemeSelector() {
                 <span className="hidden sm:inline">Apariencia</span>
             </button>
 
-            {open && (
+            {montado && (
                 <div className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch" onClick={cerrar}>
                     <div
                         ref={panelRef}
@@ -92,7 +94,7 @@ export default function ThemeSelector() {
                         aria-modal="true"
                         aria-label="Apariencia"
                         onClick={(e) => e.stopPropagation()}
-                        className="superficie-fuerte animate-fade-in m-0 flex max-h-[85dvh] w-full flex-col overflow-hidden text-texto sm:m-3 sm:max-h-none sm:w-[26rem]"
+                        className={`superficie-fuerte ${saliendo ? "salir" : "entrar-lateral"} m-0 flex max-h-[85dvh] w-full flex-col overflow-hidden text-texto sm:m-3 sm:max-h-none sm:w-[26rem]`}
                     >
                         <header className="flex items-center justify-between gap-4 border-b border-linea px-5 py-4">
                             <h2 className="text-lg font-semibold">Apariencia</h2>

@@ -5,6 +5,7 @@
 // ============================================
 
 import { useChat } from "../../hooks/useChat";
+import { Phone, Video, X } from "lucide-react";
 
 /**
  * Dropdown que aparece al presionar el botón de llamar
@@ -25,22 +26,22 @@ export default function CallDropdown({ show, onClose, onCall }) {
     return (
         <div className="fixed inset-0 z-9998">
             <div 
-                className="absolute inset-0 bg-black/40" 
+                className="entrar-fondo absolute inset-0 bg-black/30" 
                 onClick={onClose}
             />
-            <div className="absolute bottom-24 left-1/2 -translate-x-1/2 superficie-fuerte p-4 min-w-72 animate-scale-in">
+            <div role="dialog" aria-label="Llamar" className="absolute bottom-24 left-1/2 w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2"><div className="superficie-fuerte entrar-subir p-4 text-texto">
                 <div className="flex justify-between items-center mb-3">
-                    <span className="text-texto font-bold">📞 Llamar</span>
+                    <span className="flex items-center gap-2 font-semibold"><Phone size={16} className="text-acento" aria-hidden="true" /> Llamar</span>
                     <button 
                         onClick={onClose}
-                        className="text-suave hover:text-texto"
+                        aria-label="Cerrar" className="rounded-ui p-1 text-suave transition-colors hover:bg-campo hover:text-texto"
                     >
-                        ✕
+                        <X size={15} />
                     </button>
                 </div>
                 
                 {otherUsers.length === 0 ? (
-                    <div className="text-suave text-sm text-center py-4">No hay usuarios disponibles</div>
+                    <p className="py-4 text-center text-sm text-suave">No hay nadie más conectado. Cuando entre alguien, lo vas a poder llamar desde acá.</p>
                 ) : (
                     <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
                         {otherUsers.map(u => {
@@ -53,23 +54,23 @@ export default function CallDropdown({ show, onClose, onCall }) {
                                     {isImage ? (
                                         <img src={avatar} alt="" className="w-10 h-10 rounded-full object-cover" />
                                     ) : (
-                                        <div className="w-10 h-10 rounded-full bg-acento flex items-center justify-center text-xl">😀</div>
+                                        <div className="flex size-10 items-center justify-center rounded-full bg-campo text-xl">{avatar || "😀"}</div>
                                     )}
                                     <span className="flex-1 text-texto font-medium truncate">{nombre}</span>
                                     <div className="flex gap-1">
                                         <button
                                             onClick={() => onCall(nombre, "audio")}
-                                            className="w-9 h-9 rounded-full bg-green-600 hover:bg-green-500 flex items-center justify-center text-white"
-                                            title="Llamada de voz"
+                                            className="flex size-9 items-center justify-center rounded-full bg-green-600 text-white transition-transform hover:scale-105 hover:bg-green-500"
+                                            aria-label={`Llamar por voz a ${nombre}`}
                                         >
-                                            🎤
+                                            <Phone size={15} />
                                         </button>
                                         <button
                                             onClick={() => onCall(nombre, "video")}
-                                            className="w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-500 flex items-center justify-center text-white"
-                                            title="Videollamada"
+                                            className="flex size-9 items-center justify-center rounded-full bg-acento text-sobre-acento transition-transform hover:scale-105"
+                                            aria-label={`Videollamada con ${nombre}`}
                                         >
-                                            📹
+                                            <Video size={15} />
                                         </button>
                                     </div>
                                 </div>
@@ -77,6 +78,7 @@ export default function CallDropdown({ show, onClose, onCall }) {
                         })}
                     </div>
                 )}
+            </div>
             </div>
         </div>
     );

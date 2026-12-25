@@ -6,6 +6,7 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { Camera as CameraIcon, Send, Square, Trash2, Video, X } from "lucide-react";
 
 /**
  * Componente de cámara
@@ -96,108 +97,26 @@ export default function Camera({ onCapture, onClose }) {
         setVideoRecording(false);
     }, []);
 
-    const styles = {
-        container: {
-            position: "fixed", 
-            inset: 0, 
-            background: "black", 
-            zIndex: 999999, 
-            display: "flex", 
-            flexDirection: "column"
-        },
-        videoContainer: {
-            flex: 1, 
-            display: "flex", 
-            alignItems: "center", 
-            justifyContent: "center", 
-            overflow: "hidden"
-        },
-        video: {
-            maxWidth: "100%", 
-            maxHeight: "100%", 
-            objectFit: "contain"
-        },
-        recordingBadge: {
-            position: "absolute", 
-            top: "1rem", 
-            left: "50%", 
-            transform: "translateX(-50%)", 
-            background: "#ef4444", 
-            color: "white", 
-            padding: "0.4rem 1rem", 
-            borderRadius: "999px", 
-            display: "flex", 
-            alignItems: "center", 
-            gap: "0.5rem", 
-            fontSize: "0.85rem", 
-            fontWeight: "bold"
-        },
-        dot: {
-            width: "8px", 
-            height: "8px", 
-            background: "white", 
-            borderRadius: "50%", 
-            animation: "pulse 1s infinite"
-        },
-        controls: {
-            display: "flex", 
-            gap: "1rem", 
-            justifyContent: "center", 
-            padding: "1.5rem", 
-            background: "rgba(0,0,0,0.7)", 
-            flexShrink: 0, 
-            flexWrap: "wrap"
-        },
-        btn: (color, disabled) => ({
-            background: disabled ? "#9ca3af" : color, 
-            color: "white", 
-            padding: "0.75rem 2rem", 
-            borderRadius: "999px", 
-            fontWeight: "bold", 
-            border: "none", 
-            cursor: disabled ? "not-allowed" : "pointer", 
-            fontSize: "1rem"
-        })
-    };
-
+    const boton = "flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
     return createPortal(
-        <div style={styles.container}>
-            <div style={styles.videoContainer}>
-                <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    style={styles.video}
-                />
+        <div className="entrar-fondo fixed inset-0 z-[999999] flex flex-col items-center justify-center gap-4 bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="Cámara">
+            <div className="entrar-modal relative w-full max-w-2xl overflow-hidden rounded-[var(--radio)] bg-black">
+                <video ref={videoRef} autoPlay playsInline muted className="aspect-video w-full object-cover" />
                 {videoRecording && (
-                    <div style={styles.recordingBadge}>
-                        <span style={styles.dot}></span>
-                        Grabando video...
+                    <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white">
+                        <span className="size-2 animate-pulse rounded-full bg-red-500" aria-hidden="true" /> Grabando video…
                     </div>
                 )}
             </div>
-            
-            <div style={styles.controls}>
-                <button
-                    onClick={takePhoto}
-                    disabled={videoRecording}
-                    style={styles.btn("#60a5fa", videoRecording)}
-                >
-                    📸 Tomar foto
+            <div className="entrar-subir flex flex-wrap justify-center gap-2">
+                <button onClick={takePhoto} disabled={videoRecording} className={`${boton} bg-acento text-sobre-acento hover:opacity-90`}>
+                    <CameraIcon size={16} aria-hidden="true" /> Sacar foto
                 </button>
-                <button
-                    onClick={videoRecording ? stopVideoRecording : startVideoRecording}
-                    style={styles.btn(videoRecording ? "#ef4444" : "#a855f7", false)}
-                >
-                    {videoRecording ? "⏹ Detener video" : "📹 Grabar video"}
+                <button onClick={videoRecording ? stopVideoRecording : startVideoRecording} className={`${boton} ${videoRecording ? "bg-red-500 text-white hover:bg-red-600" : "bg-white/15 text-white hover:bg-white/25"}`}>
+                    {videoRecording ? <><Square size={14} fill="currentColor" aria-hidden="true" /> Detener</> : <><Video size={16} aria-hidden="true" /> Grabar video</>}
                 </button>
-                <button
-                    onClick={onClose}
-                    disabled={videoRecording}
-                    style={styles.btn("#4b5563", videoRecording)}
-                >
-                    ✖ Cerrar
+                <button onClick={onClose} disabled={videoRecording} className={`${boton} bg-white/15 text-white hover:bg-white/25`}>
+                    <X size={16} aria-hidden="true" /> Cerrar
                 </button>
             </div>
         </div>,
@@ -211,71 +130,21 @@ export default function Camera({ onCapture, onClose }) {
 // ============================================
 
 export function MediaPreview({ media, onSend, onCancel }) {
-    const styles = {
-        overlay: {
-            position: "fixed", 
-            inset: 0, 
-            background: "rgba(0,0,0,0.8)", 
-            display: "flex", 
-            alignItems: "center", 
-            justifyContent: "center", 
-            zIndex: 999999
-        },
-        modal: {
-            background: "white", 
-            borderRadius: "1rem", 
-            padding: "1.5rem", 
-            display: "flex", 
-            flexDirection: "column", 
-            gap: "1rem", 
-            maxWidth: "380px", 
-            width: "100%", 
-            margin: "0 1rem"
-        },
-        title: {
-            fontWeight: "bold", 
-            textAlign: "center", 
-            color: "#1f2937"
-        },
-        media: {
-            width: "100%", 
-            maxHeight: "320px", 
-            objectFit: "contain", 
-            borderRadius: "0.75rem"
-        },
-        buttons: {
-            display: "flex", 
-            gap: "0.75rem", 
-            justifyContent: "center"
-        },
-        btn: (color) => ({
-            background: color, 
-            color: "white", 
-            padding: "0.5rem 1rem", 
-            borderRadius: "0.75rem", 
-            fontWeight: "bold", 
-            border: "none", 
-            cursor: "pointer"
-        })
-    };
-
     return createPortal(
-        <div style={styles.overlay}>
-            <div style={styles.modal}>
-                <h3 style={styles.title}>
-                    {media.type === "video" ? "📹 Video capturado" : "📷 Foto capturada"}
-                </h3>
+        <div className="entrar-fondo fixed inset-0 z-[999999] flex items-center justify-center bg-black/60 p-4" onClick={onCancel}>
+            <div role="dialog" aria-modal="true" aria-label="Previsualización" onClick={(e) => e.stopPropagation()} className="superficie-fuerte entrar-modal flex w-full max-w-sm flex-col gap-4 p-5 text-texto">
+                <h3 className="font-semibold">{media.type === "video" ? "¿Mandamos este video?" : "¿Mandamos esta foto?"}</h3>
                 {media.type === "video" ? (
-                    <video src={media.src} controls style={styles.media} />
+                    <video src={media.src} controls className="max-h-80 w-full rounded-[calc(var(--radio)-4px)] bg-black object-contain" />
                 ) : (
-                    <img src={media.src} style={styles.media} alt="preview" />
+                    <img src={media.src} alt="Foto para enviar" className="max-h-80 w-full rounded-[calc(var(--radio)-4px)] object-contain" />
                 )}
-                <div style={styles.buttons}>
-                    <button onClick={onCancel} style={styles.btn("#ef4444")}>
-                        ❌ Cancelar
+                <div className="flex gap-2">
+                    <button onClick={onCancel} className="flex flex-1 items-center justify-center gap-2 rounded-ui bg-campo py-2.5 text-sm font-medium transition-colors hover:text-red-400">
+                        <Trash2 size={15} aria-hidden="true" /> Descartar
                     </button>
-                    <button onClick={() => onSend(media)} style={styles.btn("#22c55e")}>
-                        ✅ Enviar
+                    <button onClick={() => onSend(media)} className="flex flex-1 items-center justify-center gap-2 rounded-ui bg-acento py-2.5 text-sm font-semibold text-sobre-acento transition-opacity hover:opacity-90">
+                        <Send size={15} aria-hidden="true" /> Enviar
                     </button>
                 </div>
             </div>

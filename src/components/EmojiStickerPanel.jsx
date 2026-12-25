@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import "emoji-picker-element";
+import es from "emoji-picker-element/i18n/es";
+import { useTheme } from "../hooks/useTheme";
 
 const DEFAULT_STICKERS = [
     "😂","😭","🥺","😍","🤣","😊","🙏","💀","❤️","😩",
@@ -12,6 +14,7 @@ export default function EmojiStickerPanel({ socket, currentRoom, onEmojiSelect, 
         JSON.parse(localStorage.getItem("customStickers") || "[]")
     );
     const pickerRef = useRef(null);
+    const { temaVisible } = useTheme();
     const fileRef = useRef(null);
 
     // Hookear el emoji-picker-element
@@ -22,9 +25,10 @@ export default function EmojiStickerPanel({ socket, currentRoom, onEmojiSelect, 
             onEmojiSelect(e.detail.unicode);
             onClose();
         };
+        picker.i18n = es; // buscador y categorías en español
         picker.addEventListener("emoji-click", handler);
         return () => picker.removeEventListener("emoji-click", handler);
-    }, [onEmojiSelect, onClose]);
+    }, [onEmojiSelect, onClose, tab]);
 
 const sendSticker = useCallback((data, tipo) => {
     socket?.emit("Sticker en Chat", { data, tipo, timestamp: Date.now(), room: currentRoom });
@@ -49,22 +53,23 @@ const sendSticker = useCallback((data, tipo) => {
     };
 
     return (
-        <div className="absolute bottom-14 left-0 superficie-fuerte w-80 overflow-hidden z-50">
+        <div className="superficie-fuerte w-[min(23rem,calc(100vw-1.5rem))] overflow-hidden text-texto">
 
             {/* Tabs */}
             <div className="flex border-b border-linea">
                 {[
-                    { id: "emojis", label: "😄 Emojis" },
-                    { id: "stickers", label: "🎭 Stickers" },
-                    { id: "gifs", label: "🎞️ GIFs" }
+                    { id: "emojis", label: "Emojis" },
+                    { id: "stickers", label: "Stickers" },
+                    { id: "gifs", label: "GIFs" }
                 ].map(t => (
                     <button
                         key={t.id}
                         onClick={() => setTab(t.id)}
-                        className={`flex-1 py-2 text-xs font-bold transition ${
+                        aria-pressed={tab === t.id}
+                        className={`flex-1 border-b-2 py-2.5 text-xs font-semibold transition-colors ${
                             tab === t.id
-                                ? "text-texto border-b-2 border-yellow-400"
-                                : "text-suave hover:text-texto"
+                                ? "border-acento text-texto"
+                                : "border-transparent text-suave hover:text-texto"
                         }`}
                     >
                         {t.label}
@@ -76,13 +81,22 @@ const sendSticker = useCallback((data, tipo) => {
             {tab === "emojis" && (
                 <emoji-picker
                     ref={pickerRef}
+                    class={temaVisible.claro ? "light" : "dark"}
                     style={{
                         width: "100%",
                         height: "300px",
-                        "--background": "#1e1e1e",
-                        "--input-background": "#333",
-                        "--input-font-color": "white",
-                        "--outline-color": "#ffcc00",
+                        // Atado a los tokens del tema: sigue a cualquier tema, también al claro
+                        "--background": "transparent",
+                        "--border-color": "var(--linea)",
+                        "--input-border-color": "var(--linea)",
+                        "--input-font-color": "var(--texto)",
+                        "--input-placeholder-color": "var(--suave)",
+                        "--input-border-radius": "var(--radio)",
+                        "--indicator-color": "var(--acento)",
+                        "--outline-color": "var(--acento)",
+                        "--button-hover-background": "var(--campo)",
+                        "--button-active-background": "var(--campo)",
+                        "--category-font-color": "var(--suave)",
                         "--border-radius": "0"
                     }}
                 />
@@ -115,9 +129,9 @@ const sendSticker = useCallback((data, tipo) => {
                     <div className="border-t border-linea p-2">
                         <button
                             onClick={() => fileRef.current?.click()}
-                            className="w-full text-yellow-400 text-xs py-2 rounded-lg hover:bg-yellow-400/10 transition"
+                            className="w-full rounded-ui py-2 text-xs font-medium text-acento transition-colors hover:bg-campo"
                         >
-                            ➕ Subir sticker
+                            + Subir sticker
                         </button>
                         <input
                             ref={fileRef}
@@ -191,7 +205,7 @@ function GifTab({ socket, onClose, currentRoom }) {
                     value={query}
                     onChange={handleSearch}
                     placeholder="Buscar GIFs…"
-                    className="flex-1 bg-campo text-texto text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder-gray-500"
+                    className="flex-1 bg-campo text-texto text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-acento placeholder-gray-500"
                 />
             </div>
             <div className="grid grid-cols-2 gap-1 p-2 max-h-64 overflow-y-auto">

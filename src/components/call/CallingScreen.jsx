@@ -1,3 +1,4 @@
+import { PhoneOff } from "lucide-react";
 // ============================================
 // 📞 CALLING SCREEN - Pantalla de "Conectando..." mientras se establece la llamada
 // Archivo: src/components/call/CallingScreen.jsx
@@ -9,12 +10,12 @@
  */
 export default function CallingScreen({ onCancel }) {
     return (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center">
-            <div className="text-center">
-                <div className="w-20 h-20 rounded-full border-4 border-acento border-t-transparent animate-spin mx-auto mb-4"/>
-                <p className="text-texto text-xl">Conectando...</p>
-                <button onClick={onCancel} className="mt-4 bg-red-500 text-white px-6 py-2 rounded-full">
-                    Cancelar
+        <div className="entrar-fondo fixed inset-0 z-50 flex items-center justify-center bg-black/60" role="status">
+            <div className="superficie-fuerte entrar-modal px-10 py-8 text-center text-texto">
+                <div className="mx-auto mb-4 size-14 animate-spin rounded-full border-4 border-acento border-t-transparent" />
+                <p className="text-lg font-semibold">Llamando…</p>
+                <button onClick={onCancel} className="mx-auto mt-5 flex items-center gap-2 rounded-full bg-red-500 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-600">
+                    <PhoneOff size={15} aria-hidden="true" /> Cortar
                 </button>
             </div>
         </div>

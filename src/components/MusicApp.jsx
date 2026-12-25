@@ -8,6 +8,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { formatTime, extractYouTubeId } from "../utils/musicUtils";
 import { MusicQueue } from "./music";
+import { Music2, Pause, Play, Plus, Repeat, Search, Shuffle, SkipBack, SkipForward, Upload, Volume2, X } from "lucide-react";
 
 export default function MusicApp({ socket, open, onClose }) {
     // ============================================
@@ -333,15 +334,15 @@ export default function MusicApp({ socket, open, onClose }) {
 
     return createPortal(
         <>
-            <div className={`fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} style={{ zIndex: 9998 }} onClick={onClose} />
-            <div style={{ zIndex: 9999 }} className={`superficie-fuerte fixed bottom-20 right-4 w-80 overflow-hidden flex flex-col transition-all duration-300 ${open ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-4 scale-95"}`} onClick={e => e.stopPropagation()}>
+            <div className={`fixed inset-0 bg-black/25 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} style={{ zIndex: 9998 }} onClick={onClose} />
+            <div style={{ zIndex: 9999 }} className={`superficie-fuerte fixed bottom-20 right-4 w-80 overflow-hidden flex flex-col origin-bottom-right transition-[opacity,transform] duration-300 ease-[var(--curva-abrir)] ${open ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-4 scale-95"}`} role="dialog" aria-label="Música" onClick={e => e.stopPropagation()}>
                 <div className="relative flex items-center justify-between px-4 py-3 border-b border-linea">
-                    <span className="text-texto font-bold text-sm">🎵 Música</span>
-                    <button onClick={onClose} className="text-suave hover:text-texto transition cursor-pointer">✖</button>
+                    <span className="flex items-center gap-2 text-sm font-semibold"><Music2 size={15} className="text-acento" aria-hidden="true" /> Música</span>
+                    <button onClick={onClose} aria-label="Cerrar" className="rounded-ui p-1 text-suave transition-colors hover:bg-campo hover:text-texto cursor-pointer"><X size={15} /></button>
                 </div>
                 <div className="px-4 pt-4 pb-2 flex flex-col items-center gap-3">
                     <div className="w-32 h-32 rounded-2xl overflow-hidden bg-campo flex items-center justify-center shadow-xl">
-                        {cancionActual?.portada ? <img src={cancionActual.portada} className="w-full h-full object-cover" /> : <span className="text-5xl">🎵</span>}
+                        {cancionActual?.portada ? <img src={cancionActual.portada} className="w-full h-full object-cover" /> : <Music2 size={44} className={`text-acento ${isPlaying ? "animate-pulse" : ""}`} aria-hidden="true" />}
                     </div>
                     <div className="text-center">
                         <p className="text-texto font-bold text-sm truncate max-w-60">{cancionActual?.titulo || "Sin canción"}</p>
@@ -358,43 +359,47 @@ export default function MusicApp({ socket, open, onClose }) {
                     </div>
                 </div>
                 <div className="flex items-center justify-center gap-4 px-4 py-3">
-                    <button onClick={() => setShuffle(!shuffle)} className={`text-lg transition ${shuffle ? "text-acento" : "text-suave"}`}>🔀</button>
-                    <button onClick={playPrev} className="text-texto hover:text-acento transition text-xl">⏮</button>
-                    <button onClick={isPlaying ? pause : play} className="w-12 h-12 rounded-full bg-acento hover:opacity-90 flex items-center justify-center text-sobre-acento text-xl shadow-lg transition">{isPlaying ? "⏸" : "▶"}</button>
-                    <button onClick={playNext} className="text-texto hover:text-acento transition text-xl">⏭</button>
-                    <button onClick={() => setRepeat(!repeat)} className={`text-lg transition ${repeat ? "text-acento" : "text-suave"}`}>🔁</button>
+                    <button onClick={() => setShuffle(!shuffle)} aria-label="Aleatorio" aria-pressed={shuffle} className={`rounded-full p-1.5 transition-colors ${shuffle ? "text-acento" : "text-suave hover:text-texto"}`}><Shuffle size={17} /></button>
+                    <button onClick={playPrev} aria-label="Anterior" className="rounded-full p-1.5 transition-colors hover:text-acento"><SkipBack size={20} fill="currentColor" /></button>
+                    <button onClick={isPlaying ? pause : play} aria-label={isPlaying ? "Pausar" : "Reproducir"} className="flex size-12 items-center justify-center rounded-full bg-acento text-sobre-acento transition-transform hover:scale-105 active:scale-95">{isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="ml-0.5" />}</button>
+                    <button onClick={playNext} aria-label="Siguiente" className="rounded-full p-1.5 transition-colors hover:text-acento"><SkipForward size={20} fill="currentColor" /></button>
+                    <button onClick={() => setRepeat(!repeat)} aria-label="Repetir" aria-pressed={repeat} className={`rounded-full p-1.5 transition-colors ${repeat ? "text-acento" : "text-suave hover:text-texto"}`}><Repeat size={17} /></button>
                 </div>
-                <div className="flex items-center gap-2 px-4 pb-3">
-                    <input type="range" min="0" max="1" step="0.01" value={volume} onChange={(e) => handleVolumeChange(parseFloat(e.target.value))} className="flex-1 accent-pink-400" />
+                <div className="flex items-center gap-2 px-4 pb-3 text-suave"><Volume2 size={15} aria-hidden="true" />
+                    <input type="range" min="0" max="1" step="0.01" value={volume} onChange={(e) => handleVolumeChange(parseFloat(e.target.value))} aria-label="Volumen" className="flex-1 accent-[var(--acento)]" />
                 </div>
                 <div className="flex border-t border-linea">
-                    {["cola", "subir", "buscar", "eq"].map(t => (
-                        <button key={t} onClick={() => setTab(t)} className={`flex-1 py-2 text-xs font-bold transition ${tab === t ? "text-acento border-b-2 border-acento" : "text-suave"}`}>{t.toUpperCase()}</button>
+                    {["cola", "subir", "buscar"].map(t => (
+                        <button key={t} onClick={() => setTab(t)} className={`flex-1 border-b-2 py-2.5 text-xs font-semibold transition-colors ${tab === t ? "border-acento text-acento" : "border-transparent text-suave hover:text-texto"}`}>{{ cola: "Cola", subir: "Agregar", buscar: "Buscar en YouTube" }[t]}</button>
                     ))}
                 </div>
                 <div className="max-h-64 overflow-y-auto">
                     {tab === "cola" && <MusicQueue canciones={canciones} currentIndex={currentIndex} onSelect={setCurrentIndex} onRemove={(id) => socket?.emit("Eliminar Canción", { cancionId: id })} />}
                     {tab === "subir" && (
                         <div className="p-4 flex flex-col gap-3">
-                            <input type="text" value={titulo} onChange={e => setTitulo(e.target.value)} placeholder="Título *" className="w-full bg-campo text-texto text-xs rounded-lg px-3 py-2" />
-                            <input type="text" value={artista} onChange={e => setArtista(e.target.value)} placeholder="Artista" className="w-full bg-campo text-texto text-xs rounded-lg px-3 py-2" />
-                            <input type="text" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="YouTube URL" className="w-full bg-campo text-texto text-xs rounded-lg px-3 py-2" />
-                            <button onClick={() => fileInputRef.current.click()} className="w-full bg-campo text-suave text-xs py-2 rounded-lg">MP3/WAV</button>
+                            <input type="text" value={titulo} onChange={e => setTitulo(e.target.value)} placeholder="Título" aria-label="Título (obligatorio)" required className="w-full rounded-ui border border-linea bg-campo px-3 py-2 text-xs text-texto placeholder:text-suave focus:border-acento focus:outline-none" />
+                            <input type="text" value={artista} onChange={e => setArtista(e.target.value)} placeholder="Artista" className="w-full rounded-ui border border-linea bg-campo px-3 py-2 text-xs text-texto placeholder:text-suave focus:border-acento focus:outline-none" />
+                            <input type="text" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="Link de YouTube" className="w-full rounded-ui border border-linea bg-campo px-3 py-2 text-xs text-texto placeholder:text-suave focus:border-acento focus:outline-none" />
+                            <button onClick={() => fileInputRef.current.click()} className="flex w-full items-center justify-center gap-2 truncate rounded-ui border border-dashed border-linea py-2 text-xs text-suave transition-colors hover:border-acento hover:text-texto"><Upload size={13} aria-hidden="true" />{audioFile ? audioFile.name : "O subí un MP3 o WAV"}</button>
                             <input ref={fileInputRef} type="file" accept="audio/*" className="hidden" onChange={e => setAudioFile(e.target.files[0])} />
-                            <button onClick={handleSubir} disabled={uploading} className="w-full bg-acento text-sobre-acento font-bold text-xs py-2 rounded-xl disabled:opacity-50">{uploading ? "Subiendo..." : "Agregar"}</button>
+                            <button onClick={handleSubir} disabled={uploading} className="w-full rounded-ui bg-acento py-2 text-xs font-semibold text-sobre-acento transition-opacity hover:opacity-90 disabled:opacity-50">{uploading ? "Subiendo…" : "Agregar a la cola"}</button>
                         </div>
                     )}
                     {tab === "buscar" && (
                         <div className="p-3">
                             <div className="flex gap-2">
-                                <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && searchYouTube(searchQuery)} className="flex-1 bg-campo text-texto text-xs rounded-lg px-3 py-2" />
-                                <button onClick={() => searchYouTube(searchQuery)} disabled={searching} aria-label="Buscar en YouTube" className="bg-acento p-2 rounded-lg disabled:opacity-60">{searching ? "…" : "🔍"}</button>
+                                <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && searchYouTube(searchQuery)} placeholder="Tema o artista" aria-label="Buscar en YouTube" className="flex-1 rounded-ui border border-linea bg-campo px-3 py-2 text-xs text-texto placeholder:text-suave focus:border-acento focus:outline-none" />
+                                <button onClick={() => searchYouTube(searchQuery)} disabled={searching} aria-label="Buscar en YouTube" className="flex size-8 shrink-0 items-center justify-center rounded-ui bg-acento text-sobre-acento disabled:opacity-60">{searching ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Search size={14} />}</button>
                             </div>
                             {searchResults.map(v => (
-                                <div key={v.id.videoId} className="flex gap-2 p-2 hover:bg-campo cursor-pointer" onClick={() => addFromSearch(v)}>
-                                    <img src={v.snippet.thumbnails.default.url} className="w-10 h-10 rounded" />
-                                    <div className="flex-1 truncate"><p className="text-xs text-texto truncate">{v.snippet.title}</p></div>
-                                </div>
+                                <button key={v.id.videoId} className="entrar-subir mt-1 flex w-full cursor-pointer items-center gap-2.5 rounded-ui p-1.5 text-left transition-colors hover:bg-campo" onClick={() => addFromSearch(v)}>
+                                    <img src={v.snippet.thumbnails.default.url} alt="" className="size-10 rounded-md object-cover" />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-xs text-texto">{v.snippet.title}</span>
+                                        <span className="block truncate text-[11px] text-suave">{v.snippet.channelTitle}</span>
+                                    </span>
+                                    <Plus size={14} className="shrink-0 text-acento" aria-hidden="true" />
+                                </button>
                             ))}
                         </div>
                     )}

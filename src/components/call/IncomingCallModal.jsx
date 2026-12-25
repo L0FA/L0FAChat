@@ -5,6 +5,7 @@
 // ============================================
 
 import { useChat } from "../../hooks/useChat";
+import { Phone, PhoneOff } from "lucide-react";
 
 /**
  * Modal de llamada entrante
@@ -27,31 +28,33 @@ export default function IncomingCallModal({ incomingCall, onAccept, onReject, ri
     const isImage = avatar && avatar.startsWith("data:image");
 
     return (
-        <div className="fixed inset-0 z-9999 flex items-center justify-center bg-black/70">
-            <div className="superficie-fuerte p-8 text-center animate-scale-in">
+        <div className="entrar-fondo fixed inset-0 z-9999 flex items-center justify-center bg-black/60 p-4" role="alertdialog" aria-label={`Llamada de ${incomingCall.from}`}>
+            <div className="superficie-fuerte entrar-modal w-full max-w-xs p-8 text-center text-texto">
                 {isImage ? (
-                    <img src={avatar} alt="" className="w-24 h-24 rounded-full object-cover mx-auto mb-4 shadow-lg" />
+                    <span className="relative mx-auto mb-5 block size-24"><span className="absolute inset-0 animate-ping rounded-full bg-acento/40" /><img src={avatar} alt="" className="relative size-24 rounded-full object-cover" /></span>
                 ) : (
-                    <div className="w-24 h-24 rounded-full bg-acento flex items-center justify-center text-5xl mx-auto mb-4">👤</div>
+                    <span className="relative mx-auto mb-5 flex size-24 items-center justify-center"><span className="absolute inset-0 animate-ping rounded-full bg-acento/40" /><span className="relative flex size-24 items-center justify-center rounded-full bg-campo text-5xl">{avatar || "👤"}</span></span>
                 )}
                 
-                <div className="text-texto font-bold text-xl mb-1">{incomingCall.from}</div>
+                <div className="mb-1 text-xl font-semibold">{incomingCall.from}</div>
                 <p className="text-suave text-sm mb-6">
-                    {incomingCall.type === "video" ? "📹 Te llama" : "🎤 Te llama"}
+                    {incomingCall.type === "video" ? "Te está llamando por video" : "Te está llamando"}
                 </p>
                 
                 <div className="flex gap-4 justify-center">
                     <button 
                         onClick={onAccept} 
-                        className="bg-green-500 hover:bg-green-600 w-14 h-14 rounded-full flex items-center justify-center text-2xl animate-bounce"
+                        aria-label="Atender"
+                        className="flex size-14 items-center justify-center rounded-full bg-green-500 text-white transition-transform hover:scale-105 hover:bg-green-600"
                     >
-                        📞
+                        <Phone size={22} />
                     </button>
                     <button 
                         onClick={onReject} 
-                        className="bg-red-500 hover:bg-red-600 w-14 h-14 rounded-full flex items-center justify-center text-2xl"
+                        aria-label="Rechazar"
+                        className="flex size-14 items-center justify-center rounded-full bg-red-500 text-white transition-transform hover:scale-105 hover:bg-red-600"
                     >
-                        📴
+                        <PhoneOff size={22} />
                     </button>
                 </div>
             </div>

@@ -146,6 +146,47 @@ html, body {
     animation: fadeIn 0.25s ease-out forwards;
 }
 
+/* ============================================
+   Apertura y cierre de interfaces. Una curva con un leve rebote para abrir y una salida corta y seca,
+   así cada panel muestra de dónde viene. El cierre lo sostiene usePresencia (mantiene el panel montado
+   lo que dura .salir). Con "reducir movimiento" todo queda en 1 ms (regla al final del archivo).
+   ============================================ */
+:root {
+    --curva-abrir: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+}
+@keyframes entrar-desplegar {
+    from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+}
+@keyframes entrar-subir {
+    from { opacity: 0; transform: translateY(12px) scale(0.96); }
+}
+@keyframes entrar-modal {
+    from { opacity: 0; transform: translateY(10px) scale(0.94); }
+}
+@keyframes entrar-lateral {
+    from { opacity: 0; transform: translateX(28px); }
+}
+@keyframes entrar-fondo {
+    from { opacity: 0; }
+}
+@keyframes salir {
+    to { opacity: 0; transform: scale(0.97); }
+}
+/* Menús que caen desde la barra superior */
+.entrar-desplegar { animation: entrar-desplegar 240ms var(--curva-abrir) both; transform-origin: top; }
+/* Paneles que suben desde el campo de texto o desde abajo */
+.entrar-subir { animation: entrar-subir 260ms var(--curva-abrir) both; transform-origin: bottom; }
+/* Ventanas centradas */
+.entrar-modal,
+.animate-scale-in,
+.animate-zoomIn { animation: entrar-modal 280ms var(--curva-abrir) both; }
+/* Panel lateral (Apariencia) */
+.entrar-lateral { animation: entrar-lateral 300ms var(--curva-abrir) both; }
+/* Fondos oscurecidos detrás de una ventana */
+.entrar-fondo,
+.animate-fadeIn { animation: entrar-fondo 200ms ease-out both; }
+.salir { animation: salir 160ms ease-in both; pointer-events: none; }
+
 /* Burbujas de mensajes: las propias con el acento, las ajenas como panel */
 .message-bubble {
     @apply relative max-w-[88%] sm:max-w-[80%] px-4 py-2.5 transition-colors duration-200;

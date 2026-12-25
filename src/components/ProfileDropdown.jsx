@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useChat } from "../hooks/useChat";
+import { LogOut, Pencil } from "lucide-react";
 
 const AVATAR_OPTIONS = [
     "😀", "😎", "🤓", "🥳", "😇", "🤠", "😺", "🦊", "🐶", "🐼",
@@ -89,12 +90,12 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                     </div>
                 )}
                 <div className="text-left">
-                    <p className={`text-xs font-bold ${open ? "text-texto" : "text-texto drop-shadow"}`}>
+                    <p className="text-xs font-semibold text-texto">
                         {user}
                         {isAdmin && <span className="ml-1 text-yellow-300">👑</span>}
                     </p>
-                    <p className={`text-[10px] ${open ? "text-suave" : "text-suave drop-shadow"}`}>
-                        {isAdmin ? "Admin" : "▼"}
+                    <p className="text-[10px] text-suave">
+                        {isAdmin ? "Admin" : "Mi perfil"}
                     </p>
                 </div>
             </button>
@@ -104,9 +105,9 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                     style={{
                         opacity: visible ? 1 : 0,
                         transform: visible ? "translateY(0) scale(1)" : "translateY(8px) scale(0.97)",
-                        transition: "opacity 0.2s ease, transform 0.2s ease"
+                        transition: "opacity 0.22s ease, transform 0.26s var(--curva-abrir)"
                     }}
-                    className="absolute top-12 left-0 z-50 bg-panel-fuerte border border-linea rounded-2xl p-4 shadow-2xl w-72"
+                    className="superficie-fuerte absolute top-12 left-0 z-50 w-72 origin-top-left p-4 text-texto"
                 >
                     {!editMode ? (
                         <div className="flex flex-col gap-4">
@@ -126,29 +127,29 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => setEditMode(true)}
-                                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-bold bg-blue-500/80 text-white hover:bg-blue-600 transition cursor-pointer"
+                                    className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-ui bg-campo px-3 py-2 text-sm font-medium transition-colors hover:bg-acento hover:text-sobre-acento"
                                 >
-                                    ✏️ Editar perfil
+                                    <Pencil size={14} aria-hidden="true" /> Editar perfil
                                 </button>
                                 <button
                                     onClick={handleLogout}
-                                    className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-bold bg-red-500/80 text-white hover:bg-red-600 transition cursor-pointer"
+                                    className="flex cursor-pointer items-center justify-center gap-2 rounded-ui bg-campo px-3 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/15"
                                 >
-                                    🚪<span className="hidden sm:inline"> Cerrar Sesión</span>
+                                    <LogOut size={14} aria-hidden="true" /> Salir
                                 </button>
                             </div>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-4">
-                            <p className="text-texto text-sm font-bold">✏️ Editar perfil</p>
+                            <p className="text-texto text-sm font-bold"><Pencil size={14} aria-hidden="true" /> Editar perfil</p>
                             <div className="flex flex-col gap-2">
                                 <label className="text-suave text-xs">Tu apodo</label>
                                 <input
                                     type="text"
                                     value={newName}
                                     onChange={(e) => setNewName(e.target.value)}
-                                    placeholder="Tu nombre..."
-                                    className="w-full px-3 py-2 rounded-lg border border-linea bg-campo text-texto placeholder-white/50 text-sm focus:outline-none focus:border-acento"
+                                    placeholder="Cómo te van a ver"
+                                    className="w-full px-3 py-2 rounded-lg border border-linea bg-campo text-texto placeholder:text-suave text-sm focus:outline-none focus:border-acento"
                                 />
                             </div>
                             <div className="flex flex-col gap-2">
@@ -222,7 +223,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                                         />
                                         <button
                                             onClick={() => fileInputRef.current?.click()}
-                                            className="text-xs bg-blue-500/80 text-white px-3 py-1.5 rounded-lg hover:bg-blue-600 transition cursor-pointer"
+                                            className="cursor-pointer rounded-ui bg-campo px-3 py-1.5 text-xs font-medium transition-colors hover:bg-acento hover:text-sobre-acento"
                                         >
                                             {newAvatar && newAvatar.startsWith("data:image") ? "Cambiar foto" : "Subir foto"}
                                         </button>
@@ -232,15 +233,15 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => setEditMode(false)}
-                                    className="flex-1 text-xs bg-campo text-texto px-3 py-2 rounded-lg hover:bg-campo transition cursor-pointer"
+                                    className="flex-1 cursor-pointer rounded-ui bg-campo px-3 py-2 text-xs font-medium transition-colors hover:text-texto"
                                 >
-                                    ← Cancelar
+                                    Cancelar
                                 </button>
                                 <button
                                     onClick={handleSave}
-                                    className="flex-1 text-xs bg-green-500 text-white px-3 py-2 rounded-lg hover:bg-green-600 transition cursor-pointer"
+                                    className="flex-1 cursor-pointer rounded-ui bg-acento px-3 py-2 text-xs font-semibold text-sobre-acento transition-opacity hover:opacity-90"
                                 >
-                                    ✅ Guardar
+                                    Guardar
                                 </button>
                             </div>
                         </div>

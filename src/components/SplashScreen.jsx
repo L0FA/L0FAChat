@@ -73,7 +73,7 @@ export default function SplashScreen() {
 
     return (
         <div
-            className={`fixed inset-0 bg-black flex flex-col items-center justify-center z-9999 transition-opacity duration-500 ${
+            className={`fixed inset-0 flex flex-col items-center justify-center z-9999 bg-[var(--fondo)] transition-opacity duration-500 ${
                 fadeOut ? "opacity-0" : "opacity-100"
             }`}
             style={{ height: "100dvh" }}
@@ -82,7 +82,7 @@ export default function SplashScreen() {
             
             <div className="relative z-10 flex flex-col items-center">
                 <div className="text-5xl mb-4 animate-bounce">💬</div>
-                <h1 className="text-3xl font-bold text-texto mb-6">L0FAChat</h1>
+                <h1 className="mb-6 text-3xl font-bold tracking-tight text-texto">L0FAChat</h1>
                 
                 <div className="w-48 h-1 bg-campo rounded-full overflow-hidden mb-6">
                     <div 
@@ -92,10 +92,10 @@ export default function SplashScreen() {
                 </div>
                 
                 <p className="text-suave text-xs">
-                    © 2025 L0FAChat. Todos los derechos reservados.
+                    © {new Date().getFullYear()} L0FAChat
                 </p>
                 <p className="text-suave text-[10px] mt-1">
-                    Version 1.0.0
+                    Versión 1.0.0
                 </p>
             </div>
         </div>

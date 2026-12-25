@@ -1,7 +1,10 @@
 import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
+import { BellRing, Keyboard, MessageCircle, Settings as SettingsIcon, Upload, Volume2, X } from "lucide-react";
+import { usePresencia } from "../hooks/usePresencia";
 
 export default function Settings({ open, onClose }) {
+    const { montado, saliendo } = usePresencia(open);
     const [ringtone, setRingtone] = useState(() => localStorage.getItem("ringtone-url") || "");
     const [customRingtone, setCustomRingtone] = useState(null);
     const [notificationSound, setNotificationSound] = useState(() => localStorage.getItem("notification-sound") || "default");
@@ -9,24 +12,24 @@ export default function Settings({ open, onClose }) {
     const fileInputRef = useRef(null);
 
     const defaultRingtones = [
-        { name: "Classic", url: "https://www.soundjay.com/phone/cell-phone-ringing-01.mp3" },
-        { name: "Modern", url: "https://www.soundjay.com/phone/cell-phone-ringing-02.mp3" },
+        { name: "Clásico", url: "https://www.soundjay.com/phone/cell-phone-ringing-01.mp3" },
+        { name: "Moderno", url: "https://www.soundjay.com/phone/cell-phone-ringing-02.mp3" },
         { name: "Retro", url: "https://www.soundjay.com/phone/cell-phone-ringing-03.mp3" },
     ];
 
     const notificationOptions = [
-        { value: "default", label: "🔔 Default" },
-        { value: "ding", label: "🔔 Ding" },
-        { value: "chime", label: "🔔 Chime" },
-        { value: "pop", label: "🔔 Pop" },
-        { value: "none", label: "🔇 Silencio" },
+        { value: "default", label: "Clásico" },
+        { value: "ding", label: "Ding" },
+        { value: "chime", label: "Chime" },
+        { value: "pop", label: "Pop" },
+        { value: "none", label: "Silencio" },
     ];
 
     const typingOptions = [
-        { value: "default", label: "🔔 Default" },
-        { value: "soft", label: "🔔 Suave" },
-        { value: "click", label: "🔔 Click" },
-        { value: "none", label: "🔇 Silencio" },
+        { value: "default", label: "Clásico" },
+        { value: "soft", label: "Suave" },
+        { value: "click", label: "Click" },
+        { value: "none", label: "Silencio" },
     ];
 
     const handleSelectRingtone = (url) => {
@@ -70,128 +73,87 @@ export default function Settings({ open, onClose }) {
         setCustomRingtone(null);
     };
 
-    if (!open) return null;
+    if (!montado) return null;
+
+    // Opción de una grilla de sonidos: el elegido con el acento, el resto como campo
+    const opcion = (activa) =>
+        `rounded-ui border px-2 py-2 text-xs font-medium transition-colors cursor-pointer ${
+            activa ? "border-acento bg-acento text-sobre-acento" : "border-transparent bg-campo hover:border-linea"
+        }`;
 
     return createPortal(
-        <div className="fixed inset-0 z-10000 flex items-center justify-center bg-black/70" onClick={onClose}>
-            <div 
-                className="superficie-fuerte p-6 w-full max-w-md max-h-[80vh] overflow-y-auto"
+        <div className={`fixed inset-0 z-10000 flex items-center justify-center bg-black/60 p-4 ${saliendo ? "salir" : "entrar-fondo"}`} onClick={onClose}>
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="titulo-ajustes"
+                className={`superficie-fuerte w-full max-w-md max-h-[85dvh] overflow-y-auto p-6 text-texto ${saliendo ? "" : "entrar-modal"}`}
                 onClick={e => e.stopPropagation()}
             >
-                <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-texto font-bold text-xl">⚙️ Configuración</h2>
-                    <button onClick={onClose} className="text-suave hover:text-texto">✕</button>
+                <div className="mb-6 flex items-center justify-between">
+                    <h2 id="titulo-ajustes" className="flex items-center gap-2 text-xl font-semibold">
+                        <SettingsIcon size={20} className="text-acento" aria-hidden="true" /> Ajustes
+                    </h2>
+                    <button onClick={onClose} aria-label="Cerrar" className="rounded-ui p-1.5 text-suave transition-colors hover:bg-campo hover:text-texto">
+                        <X size={16} />
+                    </button>
                 </div>
 
-                <div className="space-y-6">
-                    {/* Ringtone */}
-                    <div className="bg-campo rounded-xl p-4">
-                        <div className="flex items-center gap-2 mb-3">
-                            <span className="text-xl">🔔</span>
-                            <span className="text-texto font-medium">Ringtone de llamada</span>
-                        </div>
-                        
-                        <div className="text-suave text-xs mb-3">Selecciona un tono:</div>
-                        <div className="flex flex-col gap-2">
+                <div className="space-y-4">
+                    <section className="rounded-ui border border-linea p-4">
+                        <h3 className="mb-1 flex items-center gap-2 font-medium"><BellRing size={16} className="text-acento" aria-hidden="true" /> Tono de llamada</h3>
+                        <p className="mb-3 text-xs text-suave">Lo que suena cuando alguien te llama.</p>
+                        <div className="grid grid-cols-3 gap-2">
                             {defaultRingtones.map((r) => (
-                                <button
-                                    key={r.url}
-                                    onClick={() => handleSelectRingtone(r.url)}
-                                    className={`flex items-center justify-between px-3 py-2 rounded-lg transition ${
-                                        ringtone === r.url ? "bg-acento/20 border border-acento" : "bg-campo hover:bg-campo"
-                                    }`}
-                                >
-                                    <span className="text-texto text-sm">{r.name}</span>
-                                    {ringtone === r.url && <span className="text-acento">✓</span>}
+                                <button key={r.url} onClick={() => handleSelectRingtone(r.url)} aria-pressed={ringtone === r.url} className={opcion(ringtone === r.url)}>
+                                    {r.name}
                                 </button>
                             ))}
                         </div>
-
-                        <div className="mt-4">
-                            <div className="text-suave text-xs mb-2">O sube tu propio archivo (MP3/WAV):</div>
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                accept="audio/*"
-                                onChange={handleFileUpload}
-                                className="hidden"
-                            />
-                            <button
-                                onClick={() => fileInputRef.current?.click()}
-                                className="w-full bg-campo hover:bg-campo text-texto text-sm px-3 py-2 rounded-lg transition"
-                            >
-                                📁 Subir archivo
+                        <input type="file" ref={fileInputRef} accept="audio/*" onChange={handleFileUpload} className="hidden" />
+                        <div className="mt-3 flex gap-2">
+                            <button onClick={() => fileInputRef.current?.click()} className="flex flex-1 items-center justify-center gap-1.5 rounded-ui bg-campo px-3 py-2 text-sm transition-colors hover:bg-acento/20">
+                                <Upload size={14} aria-hidden="true" /> Subir mi tono
                             </button>
-                            {customRingtone && (
-                                <div className="mt-2 flex items-center justify-between">
-                                    <span className="text-suave text-sm truncate">🎵 {customRingtone}</span>
-                                    <button onClick={clearCustomRingtone} className="text-red-400 text-xs">✕</button>
-                                </div>
+                            {ringtone && (
+                                <button onClick={testRingtone} className="flex flex-1 items-center justify-center gap-1.5 rounded-ui bg-campo px-3 py-2 text-sm transition-colors hover:bg-acento/20">
+                                    <Volume2 size={14} aria-hidden="true" /> Probar
+                                </button>
                             )}
                         </div>
-
-                        {ringtone && (
-                            <button
-                                onClick={testRingtone}
-                                className="mt-3 w-full bg-green-600 hover:bg-green-500 text-white text-sm px-3 py-2 rounded-lg transition"
-                            >
-                                🔊 Probar ringtone
-                            </button>
+                        {customRingtone && (
+                            <div className="mt-2 flex items-center justify-between gap-2 rounded-ui bg-campo px-3 py-1.5 text-sm">
+                                <span className="truncate text-suave">{customRingtone}</span>
+                                <button onClick={clearCustomRingtone} aria-label="Quitar tono propio" className="text-suave hover:text-red-400"><X size={14} /></button>
+                            </div>
                         )}
-                    </div>
+                    </section>
 
-                    {/* Notificación */}
-                    <div className="bg-campo rounded-xl p-4">
-                        <div className="flex items-center gap-2 mb-3">
-                            <span className="text-xl">💬</span>
-                            <span className="text-texto font-medium">Sonido de mensaje</span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
+                    <section className="rounded-ui border border-linea p-4">
+                        <h3 className="mb-3 flex items-center gap-2 font-medium"><MessageCircle size={16} className="text-acento" aria-hidden="true" /> Sonido de mensaje nuevo</h3>
+                        <div className="grid grid-cols-3 gap-2">
                             {notificationOptions.map((opt) => (
-                                <button
-                                    key={opt.value}
-                                    onClick={() => handleNotificationChange(opt.value)}
-                                    className={`text-xs px-2 py-2 rounded-lg transition cursor-pointer ${
-                                        notificationSound === opt.value
-                                            ? "bg-acento/50 border border-acento"
-                                            : "bg-campo border border-transparent hover:bg-campo"
-                                    }`}
-                                >
+                                <button key={opt.value} onClick={() => handleNotificationChange(opt.value)} aria-pressed={notificationSound === opt.value} className={opcion(notificationSound === opt.value)}>
                                     {opt.label}
                                 </button>
                             ))}
                         </div>
-                    </div>
+                    </section>
 
-                    {/* Typing */}
-                    <div className="bg-campo rounded-xl p-4">
-                        <div className="flex items-center gap-2 mb-3">
-                            <span className="text-xl">⌨️</span>
-                            <span className="text-texto font-medium">Sonido de escritura</span>
-                        </div>
+                    <section className="rounded-ui border border-linea p-4">
+                        <h3 className="mb-3 flex items-center gap-2 font-medium"><Keyboard size={16} className="text-acento" aria-hidden="true" /> Sonido al escribir</h3>
                         <div className="grid grid-cols-2 gap-2">
                             {typingOptions.map((opt) => (
-                                <button
-                                    key={opt.value}
-                                    onClick={() => handleTypingChange(opt.value)}
-                                    className={`text-xs px-2 py-2 rounded-lg transition cursor-pointer ${
-                                        typingSound === opt.value
-                                            ? "bg-acento/50 border border-acento"
-                                            : "bg-campo border border-transparent hover:bg-campo"
-                                    }`}
-                                >
+                                <button key={opt.value} onClick={() => handleTypingChange(opt.value)} aria-pressed={typingSound === opt.value} className={opcion(typingSound === opt.value)}>
                                     {opt.label}
                                 </button>
                             ))}
                         </div>
-                    </div>
+                    </section>
                 </div>
 
-                <button
-                    onClick={onClose}
-                    className="mt-6 w-full bg-acento hover:bg-pink-600 text-sobre-acento py-3 rounded-xl font-bold"
-                >
-                    ✓ Listo
+                <button onClick={onClose} className="mt-6 w-full rounded-ui bg-acento py-3 font-semibold text-sobre-acento transition-opacity hover:opacity-90">
+                    Listo
                 </button>
             </div>
         </div>,

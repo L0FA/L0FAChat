@@ -192,7 +192,7 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
 
                 {/* Menú contextual (click derecho) */}
                 {showMenu && (
-                    <div ref={menuRef} className={`superficie-fuerte absolute top-0 z-50 min-w-[150px] py-1 text-texto ${menuPosition === "left" ? "right-0" : "left-0"}`}>
+                    <div ref={menuRef} className={`superficie-fuerte entrar-modal absolute top-0 z-50 min-w-[150px] py-1 text-texto ${menuPosition === "left" ? "right-0" : "left-0"}`}>
                         <button onClick={() => { setShowMenu(false); setShowReactions(true); }} className="w-full px-3 py-2 text-left text-sm transition-colors hover:bg-campo">😀 Reaccionar</button>
                         {canEdit && (
                             <button onClick={handleEdit} className="w-full px-3 py-2 text-left text-sm transition-colors hover:bg-campo">✏️ Editar</button>
@@ -204,7 +204,7 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
 
                 {/* Panel de reacciones */}
                 {showReactions && (
-                    <div className="superficie-fuerte absolute bottom-full z-50 mb-1 flex gap-1 p-1">
+                    <div className="superficie-fuerte entrar-subir absolute bottom-full z-50 mb-1 flex gap-1 p-1">
                         {reactions.map(emoji => (
                             <button key={emoji} onClick={() => handleAddReaction(emoji)} className="rounded-ui p-1.5 text-lg transition-colors hover:bg-campo">{emoji}</button>
                         ))}

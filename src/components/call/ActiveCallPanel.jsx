@@ -6,6 +6,7 @@
 // ============================================
 
 import { useChat } from "../../hooks/useChat";
+import { Maximize2, Mic, MicOff, Minimize2, MonitorUp, PhoneOff, Video, VideoOff } from "lucide-react";
 
 /**
  * Panel de llamada activa ( minimized o fullscreen )
@@ -85,7 +86,7 @@ export default function ActiveCallPanel({
             onTouchMove={onDrag}
             onTouchEnd={onDragEnd}
         >
-            <div className={`superficie-fuerte p-3 ${isFullscreen ? 'h-full flex flex-col' : ''}`}>
+            <div className={`superficie-fuerte entrar-subir p-3 ${isFullscreen ? 'h-full flex flex-col' : ''}`}>
                 {/* Header */}
                 <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
@@ -98,20 +99,20 @@ export default function ActiveCallPanel({
                     {callType === "video" && (
                         <button
                             onClick={onToggleScreenShare}
-                            className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${isScreenSharing ? "bg-green-500" : "bg-campo hover:bg-campo"}`}
-                            title={isScreenSharing ? "Dejar de compartir" : "Compartir pantalla"}
+                            className={`flex size-7 items-center justify-center rounded-full transition-colors ${isScreenSharing ? "bg-acento text-sobre-acento" : "bg-campo hover:text-acento"}`}
+                            aria-label={isScreenSharing ? "Dejar de compartir pantalla" : "Compartir pantalla"}
+                            aria-pressed={isScreenSharing}
                         >
-                            🖥️
+                            <MonitorUp size={14} />
                         </button>
                     )}
-                    
-                    {/* Botón fullscreen */}
+
                     <button
                         onClick={onToggleFullscreen}
-                        className="w-7 h-7 rounded-full bg-campo hover:bg-campo flex items-center justify-center text-xs"
-                        title={isFullscreen ? "Minimizar" : "Fullscreen"}
+                        className="flex size-7 items-center justify-center rounded-full bg-campo transition-colors hover:text-acento"
+                        aria-label={isFullscreen ? "Achicar" : "Pantalla completa"}
                     >
-                        {isFullscreen ? "🔲" : "⛶"}
+                        {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
                     </button>
                 </div>
                 
@@ -121,11 +122,11 @@ export default function ActiveCallPanel({
                     {remoteHasVideo ? (
                         <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-cover"/>
                     ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gray-900">
+                        <div className="flex h-full w-full items-center justify-center bg-campo">
                             {remoteAvatar ? (
                                 <img src={remoteAvatar} alt="" className="w-20 h-20 rounded-full object-cover" />
                             ) : (
-                                <div className="text-5xl">👤</div>
+                                <div className="flex size-20 items-center justify-center rounded-full bg-black/30 text-4xl">👤</div>
                             )}
                         </div>
                     )}
@@ -142,23 +143,28 @@ export default function ActiveCallPanel({
                 <div className="flex gap-2 justify-center">
                     <button
                         onClick={onToggleMute}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center ${isMuted ? "bg-red-500" : "bg-gray-600"} text-white`}
+                        aria-label={isMuted ? "Activar micrófono" : "Silenciar micrófono"}
+                        aria-pressed={isMuted}
+                        className={`flex size-10 items-center justify-center rounded-full transition-colors ${isMuted ? "bg-red-500 text-white" : "bg-campo text-texto hover:bg-acento hover:text-sobre-acento"}`}
                     >
-                        {isMuted ? "🔇" : "🎤"}
+                        {isMuted ? <MicOff size={17} /> : <Mic size={17} />}
                     </button>
-                    
+
                     <button
                         onClick={onToggleVideo}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center ${isVideoOff ? "bg-red-500" : "bg-gray-600"} text-white`}
+                        aria-label={isVideoOff ? "Prender cámara" : "Apagar cámara"}
+                        aria-pressed={isVideoOff}
+                        className={`flex size-10 items-center justify-center rounded-full transition-colors ${isVideoOff ? "bg-red-500 text-white" : "bg-campo text-texto hover:bg-acento hover:text-sobre-acento"}`}
                     >
-                        {isVideoOff ? "📵" : "📹"}
+                        {isVideoOff ? <VideoOff size={17} /> : <Video size={17} />}
                     </button>
-                    
+
                     <button
                         onClick={onEndCall}
-                        className="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-white"
+                        aria-label="Cortar llamada"
+                        className="flex size-10 items-center justify-center rounded-full bg-red-500 text-white transition-colors hover:bg-red-600"
                     >
-                        📴
+                        <PhoneOff size={17} />
                     </button>
                 </div>
             </div>
