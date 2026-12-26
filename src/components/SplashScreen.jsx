@@ -1,103 +1,63 @@
-import { useState, useEffect, useRef } from "react";
+// ============================================
+// 🚀 PANTALLA DE CARGA
+// ============================================
+// El logo se dibuja (la burbuja) y empieza a latir (las barras, como música) mientras la app termina de
+// cargar. Se va cuando las fuentes están listas y pasó lo justo para ver la animación, no un tiempo fijo.
 
-const PARTICLES = ["✨", "⭐", "🌟", "💫", "💠"];
+import { useEffect, useState } from "react";
+import { LogoMarca } from "./Logo";
+
+const MINIMO_MS = 1300; // lo que tarda en dibujarse la burbuja y en entrar el nombre
+const MAXIMO_MS = 4000; // si algo tarda de más, la carga no bloquea la app
 
 export default function SplashScreen() {
-    const [visible, setVisible] = useState(true);
-    const [fadeOut, setFadeOut] = useState(false);
-    const [progress, setProgress] = useState(0);
-    const canvasRef = useRef(null);
+    const [fase, setFase] = useState("visible"); // visible → saliendo → fuera
 
     useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-
-        const ctx = canvas.getContext("2d");
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-
-        const particles = Array.from({ length: 20 }, () => ({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height,
-            size: 8 + Math.random() * 12,
-            speed: 0.2 + Math.random() * 0.5,
-            wobble: Math.random() * Math.PI * 2,
-            emoji: PARTICLES[Math.floor(Math.random() * PARTICLES.length)]
-        }));
-
-        let animId;
-        const animate = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            particles.forEach(p => {
-                p.y -= p.speed;
-                p.wobble += 0.01;
-                p.x += Math.sin(p.wobble) * 0.3;
-
-                if (p.y < -20) {
-                    p.y = canvas.height + 20;
-                    p.x = Math.random() * canvas.width;
-                }
-
-                ctx.font = `${p.size}px serif`;
-                ctx.globalAlpha = 0.3 + (p.y / canvas.height) * 0.4;
-                ctx.fillText(p.emoji, p.x, p.y);
-            });
-            ctx.globalAlpha = 1;
-            animId = requestAnimationFrame(animate);
-        };
-        animate();
-
-        const interval = setInterval(() => {
-            setProgress(p => {
-                if (p >= 100) {
-                    clearInterval(interval);
-                    return 100;
-                }
-                return p + Math.random() * 15 + 5;
-            });
-        }, 150);
-
-        const timer = setTimeout(() => {
-            setFadeOut(true);
-            setTimeout(() => setVisible(false), 500);
-        }, 2000);
-
-        return () => {
-            clearInterval(interval);
-            clearTimeout(timer);
-            cancelAnimationFrame(animId);
-        };
+        let salir;
+        const minimo = new Promise((r) => setTimeout(r, MINIMO_MS));
+        const listo = Promise.all([minimo, document.fonts?.ready ?? Promise.resolve()]);
+        const tope = new Promise((r) => setTimeout(r, MAXIMO_MS));
+        Promise.race([listo, tope]).then(() => {
+            setFase("saliendo");
+            salir = setTimeout(() => setFase("fuera"), 500);
+        });
+        return () => clearTimeout(salir);
     }, []);
 
-    if (!visible) return null;
+    if (fase === "fuera") return null;
 
     return (
         <div
-            className={`fixed inset-0 flex flex-col items-center justify-center z-9999 bg-[var(--fondo)] transition-opacity duration-500 ${
-                fadeOut ? "opacity-0" : "opacity-100"
+            role="status"
+            aria-label="Cargando L0FAChat"
+            className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[var(--fondo)] transition-[opacity,transform] duration-500 ${
+                fase === "saliendo" ? "scale-[1.03] opacity-0" : "opacity-100"
             }`}
             style={{ height: "100dvh" }}
         >
-            <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
-            
-            <div className="relative z-10 flex flex-col items-center">
-                <div className="text-5xl mb-4 animate-bounce">💬</div>
-                <h1 className="mb-6 text-3xl font-bold tracking-tight text-texto">L0FAChat</h1>
-                
-                <div className="w-48 h-1 bg-campo rounded-full overflow-hidden mb-6">
-                    <div 
-                        className="h-full bg-acento transition-all duration-300 rounded-full"
-                        style={{ width: `${Math.min(progress, 100)}%` }}
-                    />
+            {/* Resplandor del acento detrás del logo */}
+            <div
+                aria-hidden="true"
+                className="entrar-fondo pointer-events-none absolute size-[28rem] rounded-full opacity-40 blur-3xl"
+                style={{ background: "radial-gradient(circle, var(--acento), transparent 65%)" }}
+            />
+
+            <div className="relative flex flex-col items-center gap-5">
+                <LogoMarca animado className="size-24 text-texto" />
+                <div className="entrar-subir flex flex-col items-center gap-2" style={{ animationDelay: "550ms" }}>
+                    <h1 className="text-4xl leading-none tracking-tight text-texto">
+                        <span className="font-extrabold [font-feature-settings:'zero']">L0FA</span>
+                        <span className="font-light">Chat</span>
+                    </h1>
+                    <p className="text-sm text-suave">Preparando tu sala…</p>
                 </div>
-                
-                <p className="text-suave text-xs">
-                    © {new Date().getFullYear()} L0FAChat
-                </p>
-                <p className="text-suave text-[10px] mt-1">
-                    Versión 1.0.0
-                </p>
             </div>
+
+            <p className="entrar-fondo absolute bottom-6 flex gap-3 text-[11px] text-suave" style={{ animationDelay: "800ms" }}>
+                <span>© {new Date().getFullYear()} L0FAChat</span>
+                <span>Versión 1.0.0</span>
+            </p>
         </div>
     );
 }

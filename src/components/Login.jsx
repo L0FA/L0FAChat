@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useChat } from "../hooks/useChat";
+import Logo from "./Logo";
 
 // Motivos que devuelve el server (server/modules/auth.js) → qué pasó y qué hacer
 const MENSAJES = {
@@ -45,8 +46,8 @@ export default function Login() {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ height: "100dvh" }}>
             <main className="superficie-fuerte entrar-modal flex w-full max-w-sm flex-col gap-6 p-7 sm:p-8">
-                <header className="flex flex-col gap-1.5">
-                    <h1 className="text-2xl font-bold tracking-tight">L0FAChat</h1>
+                <header className="flex flex-col gap-3">
+                    <h1 aria-label="L0FAChat"><Logo tamaño="size-9" /></h1>
                     <p className="text-sm text-suave">Salas para charlar y escuchar música en grupo, en tiempo real.</p>
                 </header>
 

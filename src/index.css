@@ -213,6 +213,28 @@ html, body {
     pointer-events: auto;
     transition: opacity 260ms ease-out, transform 460ms var(--curva-abrir), filter 320ms ease-out, visibility 0s;
 }
+/* Logo animado (pantalla de carga): la burbuja se dibuja con un trazo y las barras laten como un
+   ecualizador, cada una a su ritmo. */
+@keyframes logo-trazar {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+}
+@keyframes logo-latir {
+    0%, 100% { transform: scaleY(0.4); }
+    50% { transform: scaleY(1); }
+}
+.logo-animado .logo-burbuja {
+    stroke-dasharray: 1;
+    animation: logo-trazar 900ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.logo-animado .logo-barras rect {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: logo-latir 1s ease-in-out infinite;
+}
+.logo-animado .logo-barras rect:nth-child(1) { animation-duration: 0.9s; animation-delay: -0.3s; }
+.logo-animado .logo-barras rect:nth-child(2) { animation-duration: 1.1s; }
+.logo-animado .logo-barras rect:nth-child(3) { animation-duration: 0.8s; animation-delay: -0.55s; }
 /* Fondos oscurecidos detrás de una ventana */
 .entrar-fondo,
 .animate-fadeIn { animation: entrar-fondo 200ms ease-out both; }
@@ -247,7 +269,12 @@ html, body {
     *, *::before, *::after {
         animation-duration: 1ms !important;
         animation-delay: 0ms !important;
+        animation-iteration-count: 1 !important; /* las infinitas (spinners, ping) no parpadean a 1 ms */
         transition-duration: 1ms !important;
         transition-delay: 0ms !important;
+    }
+    /* Una animación infinita a 1 ms parpadearía: las barras del logo quedan quietas */
+    .logo-animado .logo-barras rect {
+        animation: none !important;
     }
 }
