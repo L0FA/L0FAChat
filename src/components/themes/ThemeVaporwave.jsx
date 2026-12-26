@@ -75,7 +75,12 @@ export function createVaporwaveAnimation(ctx, canvas) {
     const mc = montanas.getContext("2d");
     for (const [alto, relleno, cresta, puntos] of [[H * 0.2, "#2a0b45", "61, 242, 255", 9], [H * 0.12, "#170428", "255, 79, 196", 13]]) {
         const cima = [];
-        for (let i = 0; i <= puntos; i++) cima.push([(i / puntos) * W, horizonte - azar(0.2, 1) * alto * (0.6 + 0.4 * Math.sin((i / puntos) * Math.PI))]);
+        // Valle en el centro: el sol se asienta entre las montañas en lugar de quedar cortado por una cresta
+        for (let i = 0; i <= puntos; i++) {
+            const x = i / puntos;
+            const lejos = Math.min(1, Math.abs(x - 0.5) * 2.4);
+            cima.push([x * W, horizonte - alto * (0.06 + 0.94 * Math.pow(lejos, 1.3)) * azar(0.65, 1)]);
+        }
         mc.fillStyle = relleno;
         mc.beginPath();
         mc.moveTo(0, horizonte);
@@ -100,6 +105,15 @@ export function createVaporwaveAnimation(ctx, canvas) {
     const estrellas = Array.from({ length: Math.round((W * H) / 12000) + 20 }, () => ({ x: Math.random() * W, y: Math.random() * horizonte * 0.7, fase: Math.random() * 6 }));
 
     const dibujarSol = () => {
+        // Resplandor propio del sol, que late apenas
+        ctx.save();
+        ctx.shadowColor = "rgba(255, 90, 160, 0.85)";
+        ctx.shadowBlur = sol.r * (0.35 + 0.05 * Math.sin(t * 0.03));
+        ctx.fillStyle = "#ff8a5b";
+        ctx.beginPath();
+        ctx.arc(sol.x, sol.y, sol.r * 0.98, Math.PI, 0);
+        ctx.fill();
+        ctx.restore();
         ctx.save();
         ctx.beginPath();
         ctx.arc(sol.x, sol.y, sol.r, 0, Math.PI * 2);
@@ -112,10 +126,13 @@ export function createVaporwaveAnimation(ctx, canvas) {
         ctx.fillRect(sol.x - sol.r, sol.y - sol.r, sol.r * 2, horizonte - (sol.y - sol.r)); // nada debajo del horizonte
         // Franjas que bajan y se ensanchan hacia abajo, del color del cielo
         ctx.fillStyle = cielo;
-        const paso = sol.r * 0.16;
-        for (let y = sol.y - sol.r * 0.55 + ((t * 0.35) % paso); y < horizonte; y += paso) {
-            const avance = (y - (sol.y - sol.r * 0.55)) / sol.r;
-            ctx.fillRect(sol.x - sol.r, y, sol.r * 2, Math.max(1, paso * (0.08 + avance * 0.5)));
+        // Franjas en la mitad de abajo: nacen sin grosor y se ensanchan al bajar, así ninguna aparece de golpe
+        const inicio = sol.y - sol.r * 0.3, tramo = horizonte - inicio, paso = tramo / 6;
+        for (let k = -1; k < 7; k++) {
+            const y = inicio + (k + ((t * 0.006) % 1)) * paso;
+            const avance = (y - inicio) / tramo;
+            if (avance <= 0 || y >= horizonte) continue;
+            ctx.fillRect(sol.x - sol.r, y, sol.r * 2, Math.min(horizonte - y, paso * 0.78 * Math.pow(avance, 1.25)));
         }
         ctx.restore();
     };
@@ -126,7 +143,7 @@ export function createVaporwaveAnimation(ctx, canvas) {
         for (let y = horizonte + 4; y < H; y += 5) {
             const k = (y - horizonte) / alto;
             const ancho = sol.r * (1.1 - k * 0.6) * (0.8 + 0.2 * Math.sin(t * 0.05 + y * 0.08));
-            ctx.fillStyle = `rgba(255, 120, 170, ${0.22 * (1 - k)})`;
+            ctx.fillStyle = `rgba(255, 120, 170, ${0.14 * (1 - k)})`;
             ctx.fillRect(sol.x - ancho, y, ancho * 2, 2);
         }
         ctx.lineWidth = 1;
