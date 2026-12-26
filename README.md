@@ -1,36 +1,30 @@
 # 💬 L0FAChat
 
-¡Bienvenido a **L0FAChat**! Una aplicación de chat full-stack, en tiempo real y rica en funcionalidades construida sobre **React**, **Vite** y **Node.js**.
+Chat en tiempo real para grupos: salas, música sincronizada, GIFs, mensajes de voz y llamadas con cámara y pantalla compartida. Frontend en **React + Vite** y backend en **Node.js + Socket.IO**, en un solo repositorio y un solo servidor.
 
-Este proyecto se concibió inicialmente como *chat-en-vivo*, pero fue refactorizado y migrado por completo hacia una arquitectura de frontend web moderna y unificada en un solo repositorio (Monorepo), acoplándose perfectamente a un backend ligero y ridículamente rápido potenciado por WebSockets.
+En producción: **https://lofachat.portfolioslf.com**
 
-## 🚀 Características Principales
+## 🚀 Qué tiene
 
-- **Velocidad en Tiempo Real:** Chat instantáneo impulsado por **Socket.IO** (utilizando túneles `websocket` dedicados sin *polling* molesto).
-- **Audio y Música Sincronizada 🎵:**
-  - Envía y reproduce archivos de audio pesado (Hasta 50MB por canción).
-  - Integración nativa del reproductor de **YouTube** para buscar y encolar videos que se reproducirán de forma sincronizada con el resto de conectados.
-  - Efectos visuales de Ecualizador.
-- **Integración de GIFs:** Búsqueda inmediata en Giphy para dar contexto a cualquier conversación.
-- **Temas Dinámicos:** Personalización de fondos asombrosa gracias a simulaciones en *Canvas* (Lluvia Matrix, Pétalos Sakura, Fuego, Cyberpunk, Neón y muchos más).
-- **Backend Moderno con libSQL:** Motor de base de datos integrado mediante Turso.
-- **Totalmente Responsive:** Orientado 100% al diseño Mobile-First y adaptable al teclado del SO (`100dvh`).
-- **Sistema de Llamadas en Vivo:** Estilo Discord, podes hablar por llamada, prender camara, compartir pantalla en tiempo real!
+- **Mensajes en vivo** por WebSocket, con menciones, links, mensajes que se autodestruyen y borrado.
+- **Cuentas con contraseña**: cada nombre es de quien lo registró; las sesiones duran 30 días si marcás "Recordar sesión".
+- **Música en grupo** 🎵: buscá en YouTube o subí audios (hasta 50 MB) y la cola suena igual para toda la sala.
+- **Mensajes de voz**, fotos desde la cámara, GIFs de Giphy, emojis y stickers.
+- **Llamadas** estilo Discord: voz, cámara y pantalla compartida.
+- **Apariencia**: 17 temas animados en Canvas (Sakura, Lluvia lo-fi, Aurora boreal, Claro, Matrix, Cyberpunk…) con vista previa en vivo, y tres estilos de interfaz: Glass, Lo-fi y Minimal.
+- **Mobile-first**, adaptado al teclado del sistema (`100dvh`).
 
-## 🛠️ Stack Tecnológico
+## 🛠️ Stack
 
-- **Frontend:** React 19, Vite, TailwindCSS v4, Canvas API.
-- **Backend:** Node.js, Express, Socket.IO v4.
-- **Base de Datos:** SQLite / [libSQL](https://turso.tech) (Turso).
-- **Librerías Extra:** `emoji-picker-element` para stickers/reacciones.
+- **Frontend:** React 19, Vite 8, Tailwind CSS 4, Canvas API, lucide-react.
+- **Backend:** Node.js 22, Express 5, Socket.IO 4.
+- **Base de datos:** [libSQL](https://turso.tech) (Turso) en producción, SQLite local en desarrollo.
 
 ## 📦 Desarrollo local
 
-Requiere Node 22+.
-
 ```bash
 npm install
-cp .env.example .env   # y completá lo que necesites (ver abajo)
+cp .env.example .env   # completá lo que necesites (ver abajo)
 npm start              # server + sockets en http://localhost:3000
 npm run dev            # frontend con hot-reload en http://localhost:8080 (proxy a :3000)
 ```
@@ -41,31 +35,37 @@ Sin Turso, usá una base SQLite local: `DB_URL=file:local.db` (se crea sola al a
 
 | Variable | Para qué |
 | --- | --- |
-| `DB_URL` / `DB_TOKEN` | Turso en producción, o `file:local.db` en local (sin token) |
+| `DB_URL` / `DB_TOKEN` | Turso en producción, o `file:local.db` en local (sin token). Sin `DB_URL` el server no arranca |
 | `ADMINS` | Nombres de admin, separados por coma |
 | `ADMIN_CLAIM_KEY` | Clave (8+ caracteres) que pide el registro de un nombre de `ADMINS`. Sin ella nadie puede reclamar un nombre de admin |
-| `CORS_ORIGINS` | Dominios extra que pueden abrir el chat (además de lofachat.portfolioslf.com), separados por coma |
 | `GIPHY_API_KEY` / `TENOR_API_KEY` | Búsqueda de GIFs (con cualquiera alcanza; sin ninguna, el panel queda vacío) |
-| `PORT` | Puerto del server (por defecto 3000) |
+| `CORS_ORIGINS` | Solo si el frontend se sirve desde otro dominio: orígenes extra separados por coma |
+| `PORT` | Puerto del server (por defecto 3000; en Hostinger lo asigna el hosting) |
 
 Las claves van solo en `.env` o en el panel del hosting: el repo es público.
 
 ## 🔑 Cuentas
 
-Cada persona entra con nombre y contraseña (scrypt). El navegador guarda solo un token de sesión (30 días con "Recordar sesión"), nunca la contraseña. Los nombres de antes de las cuentas quedan libres hasta que alguien los reclama desde "Crear cuenta"; los de `ADMINS` piden además `ADMIN_CLAIM_KEY`. Cinco intentos fallidos bloquean ese nombre desde esa conexión por 10 minutos.
+Cada persona entra con nombre y contraseña (guardada con scrypt). El navegador guarda solo un token de sesión, nunca la contraseña; "Salir" lo invalida en el servidor y cambiar la contraseña cierra las demás sesiones. Los nombres de antes de las cuentas quedan libres hasta que alguien los reclama desde "Crear cuenta"; los de `ADMINS` piden además `ADMIN_CLAIM_KEY`. Cinco intentos fallidos bloquean ese nombre desde esa conexión por 10 minutos.
 
 ## ✅ Pruebas
 
 ```bash
 npm run lint
-npm run test:smoke   # levanta el server contra una SQLite temporal y verifica las reglas de mensajes
+npm run test:smoke   # levanta el server contra una SQLite temporal y verifica mensajes, cuentas y GIFs
 ```
 
 ## ☁️ Producción
 
-En producción: https://lofachat.portfolioslf.com. El server sirve el frontend compilado y los sockets en un solo puerto:
+Corre en **Hostinger** como app Node.js: el mismo server entrega el frontend compilado (`dist/`) y los sockets, así que no hace falta configurar la URL del backend ni CORS.
 
-- **Build:** `npm install && npm run build`
-- **Start:** `npm start`
+Cada push a `main` se despliega solo:
 
-El límite por mensaje de socket es de **50 MB** (audios largos).
+| Ajuste | Valor |
+| --- | --- |
+| Node | 22 |
+| Tipo de app | Express |
+| Build | `npm run build` |
+| Archivo de entrada | `server/index.js` |
+
+Las variables de entorno se cargan en hPanel, en la sección Node.js del sitio. El límite por mensaje de socket es de **50 MB** (audios largos).
