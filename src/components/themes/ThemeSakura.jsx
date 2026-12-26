@@ -1,8 +1,52 @@
 // ============================================
 // 🌸 TEMA SAKURA — pétalos de cerezo en un atardecer violeta
 // ============================================
-// El cielo se pinta una vez en un canvas aparte; en cada cuadro solo se mueven los pétalos,
+// El cielo y los cerezos se pintan una vez en un canvas aparte; en cada cuadro solo se mueven los pétalos,
 // que caen con viento, se balancean y giran sobre sí mismos (el "flip" los achata como si rotaran en 3D).
+
+const azar = (min, max) => min + Math.random() * (max - min);
+
+// Rama que se bifurca hasta las puntas; donde termina (y en las ramas finas) se anota un racimo de flores
+function rama(f, x, y, ang, largo, grosor, nivel, racimos) {
+    const x2 = x + Math.cos(ang) * largo, y2 = y + Math.sin(ang) * largo;
+    const curva = azar(-0.25, 0.25) * largo;
+    f.lineWidth = grosor;
+    f.beginPath();
+    f.moveTo(x, y);
+    f.quadraticCurveTo((x + x2) / 2 + curva, (y + y2) / 2 + curva * 0.4, x2, y2);
+    f.stroke();
+    if (nivel <= 2) racimos.push([x2, y2, largo]);
+    if (nivel === 0) return;
+    const hijas = Math.random() < 0.4 ? 3 : 2;
+    for (let i = 0; i < hijas; i++) {
+        const abrir = (i - (hijas - 1) / 2) * azar(0.45, 0.7);
+        rama(f, x2, y2, ang + abrir + azar(-0.15, 0.15), largo * azar(0.68, 0.8), grosor * 0.66, nivel - 1, racimos);
+    }
+}
+
+function cerezo(f, x, base, alto, inclinacion, alfa) {
+    const racimos = [];
+    f.globalAlpha = alfa;
+    f.strokeStyle = "#2b1426";
+    f.lineCap = "round";
+    rama(f, x, base, -Math.PI / 2 + inclinacion, alto * 0.34, alto * 0.06, 5, racimos);
+    // Copa: muchos círculos rosados superpuestos alrededor de cada racimo, con un halo suave
+    for (const [rx, ry, largo] of racimos) {
+        const r = Math.max(3, largo * 0.55);
+        const halo = f.createRadialGradient(rx, ry, 0, rx, ry, r * 2.2);
+        halo.addColorStop(0, "rgba(255, 190, 215, 0.18)");
+        halo.addColorStop(1, "rgba(255, 190, 215, 0)");
+        f.fillStyle = halo;
+        f.fillRect(rx - r * 2.2, ry - r * 2.2, r * 4.4, r * 4.4);
+        for (let i = 0; i < 6; i++) {
+            f.fillStyle = `hsla(${azar(330, 350)}, 75%, ${azar(72, 86)}%, ${azar(0.45, 0.8)})`;
+            f.beginPath();
+            f.arc(rx + azar(-r, r), ry + azar(-r, r) * 0.8, r * azar(0.25, 0.55), 0, Math.PI * 2);
+            f.fill();
+        }
+    }
+    f.globalAlpha = 1;
+}
 
 export function createSakuraAnimation(ctx, canvas) {
     const W = canvas.width, H = canvas.height;
@@ -29,6 +73,12 @@ export function createSakuraAnimation(ctx, canvas) {
     bruma.addColorStop(1, "rgba(255, 150, 190, 0.18)");
     f.fillStyle = bruma;
     f.fillRect(0, H * 0.7, W, H * 0.3);
+
+    // Cerezos: dos lejanos y tenues, y dos al frente que enmarcan el chat desde los costados
+    cerezo(f, W * 0.3, H * 1.02, H * 0.42, 0.05, 0.3);
+    cerezo(f, W * 0.72, H * 1.02, H * 0.38, -0.08, 0.3);
+    cerezo(f, W * 0.02, H * 1.04, H * 0.62, 0.32, 0.9);
+    cerezo(f, W * 0.99, H * 1.04, H * 0.54, -0.34, 0.9);
 
     const cantidad = Math.round((W * H) / 16000) + 18;
     const nuevo = (arriba) => ({

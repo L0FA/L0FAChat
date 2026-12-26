@@ -42,7 +42,7 @@ export const TEMAS = [
     { id: "forest", nombre: "Bosque", crear: createForestAnimation, acento: "#4ade80", tinte: "8 24 12", texto: "#e3f7e8", suave: "#8fb39a" },
     { id: "vaporwave", nombre: "Vaporwave", crear: dosD(createVaporwaveAnimation), acento: "#22d3ee", tinte: "40 12 64", texto: "#fbe4ff", suave: "#c2a3d6" },
     { id: "galaxy", nombre: "Galaxia", crear: dosD(createGalaxyAnimation), acento: "#a78bfa", tinte: "14 10 34", texto: "#ede9fe", suave: "#a89ccc" },
-    { id: "fire", nombre: "Fuego", crear: createFireAnimation, acento: "#f97316", tinte: "34 12 6", texto: "#ffedd5", suave: "#cfa38a" },
+    { id: "fire", nombre: "Chimenea", crear: createFireAnimation, acento: "#f97316", tinte: "34 12 6", texto: "#ffedd5", suave: "#cfa38a" },
     { id: "sakura", nombre: "Sakura", crear: dosD(createSakuraAnimation), acento: "#f6a5c8", tinte: "34 18 48", texto: "#fdeaf3", suave: "#c9a5c0" },
     { id: "lluvia", nombre: "Lluvia lo-fi", crear: dosD(createLluviaAnimation), acento: "#f5b971", tinte: "14 20 34", texto: "#e8eefb", suave: "#93a1bd" },
     { id: "aurora", nombre: "Aurora boreal", crear: dosD(createAuroraAnimation), acento: "#5eebb0", tinte: "6 18 30", texto: "#e3fbf2", suave: "#8db5ad" },

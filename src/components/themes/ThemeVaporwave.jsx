@@ -1,146 +1,180 @@
 // ============================================
-// 🌅 TEMA VAPORWAVE - Sol Elevado y Limpio
+// 🌅 TEMA VAPORWAVE — atardecer synthwave
 // ============================================
+// Cielo del violeta al rosa, estrellas, un sol con degradé cuyas franjas bajan despacio, dos filas de
+// montañas con la cresta en neón, palmeras a contraluz y un piso cuadriculado que avanza hacia vos,
+// con el reflejo del sol. Lo fijo (cielo, montañas, palmeras) se dibuja una vez.
+import { quieto } from "./shader";
+
+const azar = (min, max) => min + Math.random() * (max - min);
+
+function palmera(f, x, base, alto, lado) {
+    const topX = x + lado * alto * 0.22, topY = base - alto;
+    f.strokeStyle = f.fillStyle = "#14031f";
+    f.lineCap = "round";
+    f.lineWidth = alto * 0.045;
+    f.beginPath();
+    f.moveTo(x, base);
+    f.quadraticCurveTo(x + lado * alto * 0.02, base - alto * 0.6, topX, topY);
+    f.stroke();
+    // Hojas: una nervadura curva y, a lo largo, hojitas que caen
+    for (const grados of [-172, -148, -122, -96, -70, -44, -16, 8, -190]) {
+        const ang = (grados * Math.PI) / 180;
+        const largo = alto * azar(0.36, 0.46);
+        const ex = topX + Math.cos(ang) * largo, ey = topY + Math.sin(ang) * largo * 0.5 + largo * 0.42;
+        const cx = topX + Math.cos(ang) * largo * 0.55, cy = topY + Math.sin(ang) * largo * 0.6 - largo * 0.08;
+        // La hoja es una figura rellena que se afina en la punta, con el borde de abajo dentado
+        const arriba = [], abajo = [];
+        for (let i = 0; i <= 16; i++) {
+            const s = i / 16, u = 1 - s;
+            const px = u * u * topX + 2 * u * s * cx + s * s * ex, py = u * u * topY + 2 * u * s * cy + s * s * ey;
+            const tx = 2 * u * (cx - topX) + 2 * s * (ex - cx), ty = 2 * u * (cy - topY) + 2 * s * (ey - cy);
+            const n = Math.hypot(tx, ty) || 1;
+            const ancho = alto * 0.05 * Math.pow(Math.sin(Math.PI * Math.min(s * 1.15, 1)), 0.7);
+            const diente = i % 2 ? 1.9 : 0.6;
+            arriba.push([px - (ty / n) * ancho * 0.45, py + (tx / n) * ancho * 0.45]);
+            abajo.push([px + (ty / n) * ancho * diente, py - (tx / n) * ancho * diente]);
+        }
+        f.beginPath();
+        [...arriba, ...abajo.reverse()].forEach(([x, y], i) => (i ? f.lineTo(x, y) : f.moveTo(x, y)));
+        f.fill();
+    }
+}
 
 export function createVaporwaveAnimation(ctx, canvas) {
-    let animId = null;
-    let stopped = false;
-    let time = 0;
+    const W = canvas.width, H = canvas.height;
+    const horizonte = H * 0.62;
+    const escala = Math.min(W, H) / 900;
+    let id = null, t = 0;
+    const capa = () => Object.assign(document.createElement("canvas"), { width: W, height: H });
 
-    const horizon = canvas.height * 0.7; // Más espacio arriba
+    const cielo = ctx.createLinearGradient(0, 0, 0, horizonte);
+    cielo.addColorStop(0, "#0b0322");
+    cielo.addColorStop(0.5, "#3a0d5c");
+    cielo.addColorStop(0.85, "#a3237a");
+    cielo.addColorStop(1, "#ff5fa2");
 
-    const drawSun = (time) => {
-        const x = canvas.width / 2;
-        const y = horizon - 150; // Elevado
-        const radius = 100;
-        
-        // Brillo exterior
-        const sunGlow = ctx.createRadialGradient(x, y, 0, x, y, radius * 2.5);
-        sunGlow.addColorStop(0, "rgba(255, 50, 150, 0.4)");
-        sunGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = sunGlow;
-        ctx.fillRect(0, 0, canvas.width, horizon);
+    const fondo = capa();
+    const fc = fondo.getContext("2d");
+    fc.fillStyle = cielo;
+    fc.fillRect(0, 0, W, horizonte);
+    const sol = { x: W / 2, r: Math.min(W, H) * 0.2 };
+    sol.y = horizonte - sol.r * 0.45;
+    const halo = fc.createRadialGradient(sol.x, sol.y, sol.r * 0.6, sol.x, sol.y, sol.r * 2.6);
+    halo.addColorStop(0, "rgba(255, 110, 170, 0.35)");
+    halo.addColorStop(1, "rgba(255, 110, 170, 0)");
+    fc.fillStyle = halo;
+    fc.fillRect(0, 0, W, horizonte);
+    const piso = fc.createLinearGradient(0, horizonte, 0, H);
+    piso.addColorStop(0, "#2b0640");
+    piso.addColorStop(1, "#0d0118");
+    fc.fillStyle = piso;
+    fc.fillRect(0, horizonte, W, H - horizonte);
 
-        // Sol segmentado
+    const montanas = capa();
+    const mc = montanas.getContext("2d");
+    for (const [alto, relleno, cresta, puntos] of [[H * 0.2, "#2a0b45", "61, 242, 255", 9], [H * 0.12, "#170428", "255, 79, 196", 13]]) {
+        const cima = [];
+        for (let i = 0; i <= puntos; i++) cima.push([(i / puntos) * W, horizonte - azar(0.2, 1) * alto * (0.6 + 0.4 * Math.sin((i / puntos) * Math.PI))]);
+        mc.fillStyle = relleno;
+        mc.beginPath();
+        mc.moveTo(0, horizonte);
+        for (const [x, y] of cima) mc.lineTo(x, y);
+        mc.lineTo(W, horizonte);
+        mc.fill();
+        for (const [ancho, alfa] of [[6, 0.15], [1.5, 0.85]]) {
+            mc.strokeStyle = `rgba(${cresta}, ${alfa})`;
+            mc.lineWidth = ancho * escala + 0.5;
+            mc.beginPath();
+            cima.forEach(([x, y], i) => (i ? mc.lineTo(x, y) : mc.moveTo(x, y)));
+            mc.stroke();
+        }
+    }
+
+    const palmeras = capa();
+    const pc = palmeras.getContext("2d");
+    palmera(pc, W * 0.06, H * 1.02, H * 0.5, 1);
+    palmera(pc, W * 0.15, H * 1.02, H * 0.36, 1);
+    palmera(pc, W * 0.93, H * 1.02, H * 0.46, -1);
+
+    const estrellas = Array.from({ length: Math.round((W * H) / 12000) + 20 }, () => ({ x: Math.random() * W, y: Math.random() * horizonte * 0.7, fase: Math.random() * 6 }));
+
+    const dibujarSol = () => {
         ctx.save();
-        // Recortar para que el sol no pase del horizonte (la pista)
         ctx.beginPath();
-        ctx.rect(0, 0, canvas.width, horizon);
+        ctx.arc(sol.x, sol.y, sol.r, 0, Math.PI * 2);
         ctx.clip();
-
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.clip();
-
-        const sunGrad = ctx.createLinearGradient(x, y - radius, x, y + radius);
-        sunGrad.addColorStop(0, "#ffeb3b");
-        sunGrad.addColorStop(1, "#f44336");
-        ctx.fillStyle = sunGrad;
-        ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-
-        // Cortes horizontales
-        ctx.globalCompositeOperation = "destination-out";
-        for (let i = 0; i < 8; i++) {
-            const h = 5 + i * 2;
-            const py = y + radius - ((i * 30 + time * 25) % (radius * 2.5));
-            if (py > y - radius) {
-                ctx.fillRect(x - radius, py, radius * 2, h);
-            }
+        const g = ctx.createLinearGradient(0, sol.y - sol.r, 0, sol.y + sol.r);
+        g.addColorStop(0, "#ffe27a");
+        g.addColorStop(0.55, "#ff8a5b");
+        g.addColorStop(1, "#ff2f8e");
+        ctx.fillStyle = g;
+        ctx.fillRect(sol.x - sol.r, sol.y - sol.r, sol.r * 2, horizonte - (sol.y - sol.r)); // nada debajo del horizonte
+        // Franjas que bajan y se ensanchan hacia abajo, del color del cielo
+        ctx.fillStyle = cielo;
+        const paso = sol.r * 0.16;
+        for (let y = sol.y - sol.r * 0.55 + ((t * 0.35) % paso); y < horizonte; y += paso) {
+            const avance = (y - (sol.y - sol.r * 0.55)) / sol.r;
+            ctx.fillRect(sol.x - sol.r, y, sol.r * 2, Math.max(1, paso * (0.08 + avance * 0.5)));
         }
         ctx.restore();
     };
 
-    const drawMountains = () => {
-        ctx.save();
-        const drawLayer = (color, heightMult, offset, opacity) => {
-            ctx.fillStyle = color;
-            ctx.globalAlpha = opacity;
-            ctx.beginPath();
-            ctx.moveTo(0, horizon);
-            for (let i = 0; i <= 10; i++) {
-                const x = (canvas.width / 10) * i;
-                const h = horizon - (Math.sin(i * 1.5 + offset) * 30 + heightMult);
-                ctx.lineTo(x, h);
-            }
-            ctx.lineTo(canvas.width, horizon);
-            ctx.fill();
-            
-            ctx.strokeStyle = "#ff00ff";
-            ctx.lineWidth = 1;
-            ctx.stroke();
-        };
-
-        drawLayer("#1a0624", 50, 0.5, 1);
-        drawLayer("#0d0312", 30, 1.2, 1);
-        ctx.restore();
-    };
-
-    const drawGrid = (time) => {
-        ctx.save();
-        const gridOffset = (time * 60) % 50;
-        
-        ctx.strokeStyle = "rgba(0, 255, 255, 0.4)";
+    const dibujarPiso = () => {
+        const alto = H - horizonte;
+        // Reflejo del sol: un brillo vertical cortado en líneas
+        for (let y = horizonte + 4; y < H; y += 5) {
+            const k = (y - horizonte) / alto;
+            const ancho = sol.r * (1.1 - k * 0.6) * (0.8 + 0.2 * Math.sin(t * 0.05 + y * 0.08));
+            ctx.fillStyle = `rgba(255, 120, 170, ${0.22 * (1 - k)})`;
+            ctx.fillRect(sol.x - ancho, y, ancho * 2, 2);
+        }
         ctx.lineWidth = 1;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "cyan";
-
-        // Horizontales
-        for (let i = 0; i < 20; i++) {
-            const y = horizon + ((i * 50 + gridOffset) ** 1.3) / 10;
-            if (y > canvas.height) continue;
+        // Líneas horizontales que avanzan (perspectiva: más juntas cerca del horizonte)
+        const fase = (t * 0.012) % 1;
+        for (let i = 0; i < 18; i++) {
+            const z = (i + 1 - fase) / 18;
+            const y = horizonte + alto * z * z;
+            ctx.strokeStyle = `rgba(255, 61, 242, ${0.15 + z * 0.55})`;
             ctx.beginPath();
             ctx.moveTo(0, y);
-            ctx.lineTo(canvas.width, y);
-            ctx.globalAlpha = Math.min(1, (y - horizon) / 50);
+            ctx.lineTo(W, y);
             ctx.stroke();
         }
-
-        // Verticales
-        const centerX = canvas.width / 2;
-        for (let i = -15; i <= 15; i++) {
+        // Líneas que fugan al centro del horizonte
+        for (let i = -16; i <= 16; i++) {
+            const xBase = W / 2 + i * W * 0.11;
+            const g = ctx.createLinearGradient(0, horizonte, 0, H);
+            g.addColorStop(0, "rgba(255, 61, 242, 0.05)");
+            g.addColorStop(1, "rgba(255, 61, 242, 0.6)");
+            ctx.strokeStyle = g;
             ctx.beginPath();
-            ctx.moveTo(centerX + i * 10, horizon);
-            ctx.lineTo(centerX + i * 300, canvas.height);
-            ctx.globalAlpha = 0.3;
+            ctx.moveTo(W / 2 + i * W * 0.012, horizonte);
+            ctx.lineTo(xBase, H);
             ctx.stroke();
         }
-        ctx.restore();
+        const brillo = ctx.createLinearGradient(0, horizonte - 6, 0, horizonte + 10);
+        brillo.addColorStop(0, "rgba(255, 140, 200, 0)");
+        brillo.addColorStop(0.5, "rgba(255, 140, 200, 0.55)");
+        brillo.addColorStop(1, "rgba(255, 140, 200, 0)");
+        ctx.fillStyle = brillo;
+        ctx.fillRect(0, horizonte - 6, W, 16);
     };
 
-    const animate = () => {
-        if (stopped) return;
-        time += 0.016;
-
-        ctx.fillStyle = "#05010a";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Cielo
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
-        skyGrad.addColorStop(0, "#05010a");
-        skyGrad.addColorStop(1, "#1a0624");
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, canvas.width, horizon);
-
-        drawSun(time);
-        drawMountains();
-        drawGrid(time);
-
-        // Scanlines
-        ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
-        for (let i = 0; i < canvas.height; i += 4) {
-            ctx.fillRect(0, i, canvas.width, 2);
+    const cuadro = () => {
+        t += 1;
+        ctx.drawImage(fondo, 0, 0);
+        for (const s of estrellas) {
+            ctx.fillStyle = `rgba(255, 230, 255, ${0.35 + Math.sin(t * 0.04 + s.fase) * 0.3})`;
+            ctx.fillRect(s.x, s.y, 1.5, 1.5);
         }
-
-        if (!stopped) animId = requestAnimationFrame(animate);
+        dibujarSol();
+        ctx.drawImage(montanas, 0, 0);
+        dibujarPiso();
+        ctx.drawImage(palmeras, 0, 0);
+        if (!quieto()) id = requestAnimationFrame(cuadro);
     };
+    cuadro();
 
-    animate();
-
-    return {
-        stop: () => {
-            stopped = true;
-            if (animId) cancelAnimationFrame(animId);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-    };
+    return { stop: () => cancelAnimationFrame(id) };
 }
