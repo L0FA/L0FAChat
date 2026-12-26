@@ -17,7 +17,8 @@ export function ChatProvider({ children }) {
     const [messages, setMessages] = useState([]);
     const [theme, setTheme] = useState(() => localStorage.getItem("chat-theme") || "default");
     const [estilo, setEstilo] = useState(() => localStorage.getItem("chat-estilo") || "glass");
-    const [previewTheme, setPreviewTheme] = useState(null); // tema que se ve mientras se pasa el mouse en el selector
+    // Perfiles públicos por nombre (avatar, apodo, estado…): los usan mensajes, conectados y la ficha de usuario
+    const [perfiles, setPerfiles] = useState({});
     const [connectedUsers, setConnectedUsers] = useState(() => {
         const saved = localStorage.getItem("connected-users");
         return saved ? JSON.parse(saved) : [];
@@ -93,6 +94,23 @@ export function ChatProvider({ children }) {
         }));
     }, []);
 
+    // Mezcla perfiles nuevos; solo reemplaza los que cambiaron, así los mensajes memoizados no se re-renderizan
+    const fusionarPerfiles = useCallback((lista) => {
+        setPerfiles((prev) => {
+            let cambio = false;
+            const sig = { ...prev };
+            for (const p of lista) {
+                if (!p?.nombre) continue;
+                const viejo = prev[p.nombre];
+                if (!viejo || Object.keys(p).some((k) => p[k] !== viejo[k])) {
+                    sig[p.nombre] = { ...viejo, ...p };
+                    cambio = true;
+                }
+            }
+            return cambio ? sig : prev;
+        });
+    }, []);
+
     const changeTheme = useCallback((name) => {
         setTheme(name);
         localStorage.setItem("chat-theme", name);
@@ -147,8 +165,13 @@ export function ChatProvider({ children }) {
     }, []);
 
     // El server confirmó la cuenta: se guarda el token (nunca la contraseña) y el nombre tal como figura en la base
-    const sesionIniciada = useCallback(({ user: nombre, token }) => {
+    const sesionIniciada = useCallback(({ user: nombre, token, avatar: avatarServer }) => {
         setUser(nombre);
+        // El avatar guardado en la cuenta manda sobre el del navegador (otro dispositivo pudo cambiarlo)
+        if (avatarServer) {
+            setAvatar(avatarServer);
+            localStorage.setItem("UserAvatar", avatarServer);
+        }
         if (!token) return;
         const store = localStorage.getItem("RememberMe") === "true" ? localStorage : sessionStorage;
         store.setItem("chat-token", token);
@@ -170,7 +193,7 @@ export function ChatProvider({ children }) {
         setCurrentRoom(null);
     }, []);
 
-    // El nombre es la cuenta: el perfil solo cambia el avatar (emoji o foto)
+    // El nombre es la cuenta y no cambia; esto refleja el avatar propio en la barra
     const updateProfile = useCallback((nuevoAvatar) => {
         if (typeof nuevoAvatar !== "string") return;
         setAvatar(nuevoAvatar);
@@ -183,7 +206,8 @@ export function ChatProvider({ children }) {
         <ChatContext.Provider value={{
             user, credenciales, login, logout, sesionIniciada, accesoRechazado, errorAcceso, avatar, updateProfile,
             messages, setMessages, setBatchMessages, clearMessages, addMessage, prependMessages, updateMessage, removeMessage, updateReaction,
-            theme, changeTheme, estilo, changeEstilo, previewTheme, setPreviewTheme,
+            theme, changeTheme, estilo, changeEstilo,
+            perfiles, fusionarPerfiles,
             connectedUsers, setConnectedUsers: handleSetConnectedUsers,
             adminsList, setAdminsList: handleSetAdminsList,
             replyingTo, setReplyingTo,

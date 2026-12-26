@@ -31,7 +31,10 @@ export async function setupMusic(io, socket, connectedUsers) {
         const user = connectedUsers.get(socket.id);
         if (!user) return;
 
-        const { titulo, artista, tipo, contenido, portada } = payload;
+        const { titulo, artista, tipo, contenido, portada } = payload || {};
+        // Spotify solo como link de open.spotify.com: el cliente lo carga en el reproductor embebido de Spotify
+        if (!["youtube", "audio", "url", "spotify"].includes(tipo) || typeof contenido !== "string" || !titulo) return cb?.({ status: "error" });
+        if (tipo === "spotify" && !/^https:\/\/open\.spotify\.com\//.test(contenido)) return cb?.({ status: "error" });
         const id = generateId();
         const timestamp = Date.now();
 

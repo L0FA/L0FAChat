@@ -2,28 +2,27 @@
 // 🎨 THEME BACKGROUND - Canvas animado por tema
 // ============================================
 // Muestra el tema activo o, mientras se pasa el mouse por el selector, el que se está previsualizando.
+// También aplica la paleta del tema a la app: es un componente hoja, así la vista previa no re-renderiza el chat.
 
 import { useEffect, useRef } from "react";
-import { useChat } from "../hooks/useChat";
-import { temaPorId } from "./themes/registry";
+import { useTheme, useAplicarTema } from "../hooks/useTheme";
 
 export default function ThemeBackground() {
-    const { theme, previewTheme, estilo } = useChat();
-    const id = previewTheme ?? theme;
+    const { temaVisible, estilo } = useTheme();
     const canvasRef = useRef(null);
+    useAplicarTema(temaVisible, estilo);
 
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
         const ctx = canvas.getContext("2d");
-        const crear = temaPorId(id).crear;
         let anim = null;
 
         const iniciar = () => {
             anim?.stop();
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
-            anim = crear(ctx, canvas);
+            anim = temaVisible.crear(ctx, canvas);
         };
         iniciar();
         window.addEventListener("resize", iniciar);
@@ -33,7 +32,7 @@ export default function ThemeBackground() {
             anim?.stop();
             ctx.clearRect(0, 0, canvas.width, canvas.height);
         };
-    }, [id]);
+    }, [temaVisible]);
 
     return (
         <canvas

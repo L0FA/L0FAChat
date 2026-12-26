@@ -7,7 +7,13 @@
 // Regex para detectar URLs de música
 export const YOUTUBE_REGEX = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
 export const SOUNDCLOUD_REGEX = /(?:soundcloud\.com\/[\w-]+\/[\w-]+)/;
-export const SPOTIFY_REGEX = /(?:open\.spotify\.com\/track\/[\w]+)/;
+export const SPOTIFY_REGEX = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode)\/([A-Za-z0-9]{22})/;
+
+// Link de Spotify → URI que entiende el reproductor embebido ("spotify:track:…"), o null
+export function spotifyUri(url) {
+    const m = SPOTIFY_REGEX.exec(url || "");
+    return m ? `spotify:${m[1]}:${m[2]}` : null;
+}
 
 /**
  * Extrae el ID de YouTube de una URL

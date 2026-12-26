@@ -182,6 +182,37 @@ html, body {
 .animate-zoomIn { animation: entrar-modal 280ms var(--curva-abrir) both; }
 /* Panel lateral (Apariencia) */
 .entrar-lateral { animation: entrar-lateral 300ms var(--curva-abrir) both; }
+/* Panel lateral izquierdo (Perfil) */
+@keyframes entrar-lateral-izq {
+    from { opacity: 0; transform: translateX(-28px); }
+}
+.entrar-lateral-izq { animation: entrar-lateral-izq 300ms var(--curva-abrir) both; }
+/* Contenido que entra escalonado detrás de su panel (Música, Perfil): se lee de arriba hacia abajo */
+.escalonar > * { animation: entrar-subir 340ms var(--curva-abrir) both; }
+.escalonar > :nth-child(2) { animation-delay: 45ms; }
+.escalonar > :nth-child(3) { animation-delay: 90ms; }
+.escalonar > :nth-child(4) { animation-delay: 135ms; }
+.escalonar > :nth-child(5) { animation-delay: 180ms; }
+.escalonar > :nth-child(n + 6) { animation-delay: 220ms; }
+/* Panel de música: siempre montado (la música sigue al cerrarlo). Abre creciendo desde la esquina con un
+   desenfoque que se aclara; el contenido entra escalonado (.escalonar se agrega en cada apertura). */
+.panel-musica {
+    transform-origin: bottom right;
+    opacity: 0;
+    transform: translateY(18px) scale(0.9);
+    filter: blur(8px);
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 200ms ease-in, transform 220ms ease-in, filter 200ms ease-in, visibility 0s linear 220ms;
+}
+.panel-musica[data-abierto="true"] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 260ms ease-out, transform 460ms var(--curva-abrir), filter 320ms ease-out, visibility 0s;
+}
 /* Fondos oscurecidos detrás de una ventana */
 .entrar-fondo,
 .animate-fadeIn { animation: entrar-fondo 200ms ease-out both; }
@@ -215,6 +246,8 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
         transition-duration: 1ms !important;
+        transition-delay: 0ms !important;
     }
 }

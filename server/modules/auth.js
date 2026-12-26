@@ -15,6 +15,7 @@ import {
     anotarFallo, bloqueado, crearSesion, esAdmin, hashear, igualesSeguro, limpiarFallos,
     nombreDeSesion, nombreValido, passwordValida, revocarOtras, revocarSesion, verificar,
 } from "./cuentas.js";
+import { avatarValido, perfilesPublicos } from "./perfiles.js";
 
 const ADMIN_USERS = (process.env.ADMINS || "").split(",").map((a) => a.trim()).filter(Boolean);
 
@@ -65,7 +66,7 @@ export async function autenticar(socket, next) {
                 await db.execute({ sql: "UPDATE Usuarios SET hash = ? WHERE nombre = ?", args: [hash, existente.nombre] });
                 socket.data.usuario = existente.nombre;
             } else {
-                const avatar = typeof a.avatar === "string" && a.avatar.length < 300000 ? a.avatar : null;
+                const avatar = avatarValido(a.avatar) ? a.avatar : null;
                 await db.execute({ sql: "INSERT INTO Usuarios (nombre, avatar, creado, hash) VALUES (?, ?, ?, ?)", args: [nombre, avatar, Date.now(), hash] });
                 socket.data.usuario = nombre;
             }
@@ -99,15 +100,11 @@ export async function setupAuth(io, socket, connectedUsers) {
     // El token solo viaja cuando se acaba de crear (login con contraseña); el cliente lo guarda en lugar de la contraseña
     socket.emit("Login Exitoso", { user, avatar: rows[0]?.avatar ?? null, isAdmin, token: socket.data.tokenNuevo ? socket.data.token : undefined });
 
+    // Cada conectado viaja con su perfil público (apodo, estado…), respetando su privacidad
     const emitUserList = async () => {
-        const nombres = [...connectedUsers.values()].map((u) => u.nombre);
-        const avatarMap = {};
-        if (nombres.length > 0) {
-            const placeholders = nombres.map(() => "?").join(",");
-            const results = await db.execute({ sql: `SELECT nombre, avatar FROM Usuarios WHERE nombre IN (${placeholders})`, args: nombres });
-            results.rows.forEach((row) => { avatarMap[row.nombre] = row.avatar; });
-        }
-        const users = [...connectedUsers.values()].map((u) => ({ ...u, avatar: avatarMap[u.nombre] || u.avatar }));
+        const nombres = [...new Set([...connectedUsers.values()].map((u) => u.nombre))];
+        const perfiles = Object.fromEntries((await perfilesPublicos(nombres)).map((p) => [p.nombre, p]));
+        const users = [...connectedUsers.values()].map((u) => ({ ...u, ...perfiles[u.nombre] }));
         io.emit("Users Actualizados", { users, admins: ADMIN_USERS });
     };
     emitUserList();
@@ -116,14 +113,6 @@ export async function setupAuth(io, socket, connectedUsers) {
     socket.on("disconnect", () => {
         connectedUsers.delete(socket.id);
         emitUserList().catch(() => {});
-    });
-
-    socket.on("Actualizar Avatar", async ({ avatar } = {}, cb) => {
-        const u = connectedUsers.get(socket.id);
-        if (!u || typeof avatar !== "string" || avatar.length > 300000) return cb?.({ status: "error" });
-        u.avatar = avatar;
-        await db.execute({ sql: "UPDATE Usuarios SET avatar = ? WHERE nombre = ?", args: [avatar, u.nombre] });
-        cb?.({ status: "ok", avatar });
     });
 
     // Cerrar sesión invalida el token en el server (no alcanza con borrarlo del navegador)

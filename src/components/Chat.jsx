@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useCallback } from "react";
 import { useChat } from "../hooks/useChat";
 import { useSocket } from "../hooks/useSocket";
 import { useMessages } from "../hooks/useMessages";
@@ -16,8 +16,13 @@ import ProfileDropdown from "./ProfileDropdown";
 import Settings from "./Settings";
 import UserInfoModal from "./UserInfoModal";
 
+// Un mensaje abre grupo (lleva avatar y nombre) si cambia el autor o pasaron más de 5 minutos
+const AGRUPAR_MS = 5 * 60 * 1000;
+const abreGrupo = (msg, previo) => !previo || previo.user !== msg.user || msg.timestamp - previo.timestamp > AGRUPAR_MS;
+const sinMusica = () => {};
+
 export default function Chat() {
-    const { user, credenciales, sesionIniciada, accesoRechazado, avatar, messages, prependMessages, typingUsers, lightboxSrc, setLightboxSrc, currentRoom, connectedUsers, setConnectedUsers, addUserRoom, adminsList, setAdminsList } = useChat();
+    const { user, credenciales, sesionIniciada, accesoRechazado, perfiles, fusionarPerfiles, messages, prependMessages, typingUsers, lightboxSrc, setLightboxSrc, currentRoom, connectedUsers, setConnectedUsers, addUserRoom, adminsList, setAdminsList } = useChat();
     const { socket } = useSocket(credenciales, { onSesion: sesionIniciada, onRechazo: accesoRechazado });
 
     const { historialListo, hasMore, loadOlder } = useMessages(socket, currentRoom);
@@ -50,32 +55,41 @@ export default function Chat() {
     // Botones de la barra: toman color y forma del tema y del estilo (tokens), sin listas de temas a mano
     const iconBtn = "superficie flex size-9 shrink-0 items-center justify-center text-texto transition-colors hover:border-acento hover:text-acento cursor-pointer";
 
-    const handleUserClick = (username) => {
-        if (!socket) return;
-        
-        // Obtener info del usuario desde el servidor
-        socket.emit("Obtener Info Usuario", { targetUser: username }, (res) => {
-            if (res.status === "ok" && res.info) {
-                const isUserAdmin = adminsList.includes(username);
-                setSelectedUserInfo({
-                    nombre: res.info.nombre,
-                    avatar: res.info.avatar,
-                    creado: res.info.creado,
-                    isAdmin: isUserAdmin
-                });
-            } else {
-                // Fallback si no se puede obtener info
-                const targetUser = connectedUsers.find(u => (typeof u === "object" ? u.nombre : u) === username);
-                const isUserAdmin = adminsList.includes(username);
-                setSelectedUserInfo(targetUser || { nombre: username, avatar: null, isAdmin: isUserAdmin });
-            }
+    // Ficha de usuario: abre al instante con el perfil conocido y se completa con el del server
+    const handleUserClick = useCallback((username) => {
+        const conectado = connectedUsers.some((u) => u.nombre === username);
+        const base = { nombre: username, ...perfiles[username], isAdmin: adminsList.includes(username), conectado };
+        setSelectedUserInfo(base);
+        socket?.emit("Obtener Info Usuario", { targetUser: username }, (res) => {
+            if (res?.status !== "ok" || !res.info) return;
+            fusionarPerfiles([res.info]);
+            setSelectedUserInfo((actual) => (actual?.nombre === username ? { ...base, ...res.info } : actual));
         });
-    };
+    }, [socket, perfiles, adminsList, connectedUsers, fusionarPerfiles]);
 
-    const handleReplyClick = (replyToId) => {
+    const handleReplyClick = useCallback((replyToId) => {
         setHighlightedMessageId(replyToId);
         setTimeout(() => setHighlightedMessageId(null), 2000);
-    };
+    }, []);
+
+    // Perfiles: se actualizan en vivo y se piden una sola vez los de autores que no están conectados
+    const pedidosRef = useRef(new Set());
+    useEffect(() => {
+        if (!socket) return;
+        const alActualizar = (perfil) => fusionarPerfiles([perfil]);
+        socket.on("Perfil Actualizado", alActualizar);
+        return () => socket.off("Perfil Actualizado", alActualizar);
+    }, [socket, fusionarPerfiles]);
+
+    useEffect(() => {
+        if (!socket) return;
+        const faltan = [...new Set(messages.map((m) => m.user))].filter((n) => n && !perfiles[n] && !pedidosRef.current.has(n));
+        if (faltan.length === 0) return;
+        faltan.forEach((n) => pedidosRef.current.add(n));
+        socket.emit("Perfiles", { nombres: faltan }, (res) => {
+            if (res?.status === "ok") fusionarPerfiles(res.perfiles);
+        });
+    }, [socket, messages, perfiles, fusionarPerfiles]);
 
     // Efecto para contar mensajes no leídos
     useEffect(() => {
@@ -162,16 +176,14 @@ export default function Chat() {
             console.log("👥 [CHAT] Users:", data);
             const users = data.users || data;
             const admins = data.admins || [];
-            const normalizedUsers = users.map(u => {
-                if (typeof u === "string") return { nombre: u, avatar: null };
-                return { nombre: u?.nombre || u, avatar: u?.avatar || null };
-            });
+            const normalizedUsers = users.map(u => (typeof u === "string" ? { nombre: u, avatar: null } : { ...u, nombre: u?.nombre }));
             // Deduplicar por nombre
             const uniqueUsers = normalizedUsers.filter((u, i, self) => 
                 i === self.findIndex(x => x.nombre === u.nombre)
             );
             setConnectedUsers(uniqueUsers);
             setAdminsList(admins);
+            fusionarPerfiles(uniqueUsers.filter((u) => "apodo" in u).map(({ nombre, avatar, apodo, estado, bio, creado }) => ({ nombre, avatar, apodo, estado, bio, creado })));
         };
 
         socket.on("Users Actualizados", handleUsers);
@@ -181,7 +193,7 @@ export default function Chat() {
             socket.off("Login Exitoso");
             socket.off("Users Actualizados", handleUsers);
         };
-    }, [socket, user, setConnectedUsers, addUserRoom, setAdminsList]);
+    }, [socket, user, setConnectedUsers, addUserRoom, setAdminsList, fusionarPerfiles]);
 
     // Scroll al fondo cuando llega un mensaje nuevo
     useEffect(() => {
@@ -331,15 +343,16 @@ export default function Chat() {
                     </div>
                 )}
 
-                {messages.map(msg => (
+                {messages.map((msg, i) => (
                     <Message
                         key={msg.id}
                         message={msg}
                         currentUser={user}
                         socket={socket}
                         onImageClick={setLightboxSrc}
-                        onPlayMusic={() => {}}
-                        userAvatar={msg.user === user ? avatar : (msg.senderAvatar || null)}
+                        onPlayMusic={sinMusica}
+                        perfil={perfiles[msg.user]}
+                        encabezado={abreGrupo(msg, messages[i - 1])}
                         adminsList={adminsList}
                         isUserAdmin={userIsAdminFlag}
                         onUserClick={handleUserClick}

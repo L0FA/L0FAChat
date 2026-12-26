@@ -19,6 +19,7 @@
     "@libsql/client": "^0.17.2",
     "dotenv": "^17.4.1",
     "emoji-picker-element": "^1.29.1",
+    "emoji-picker-element-data": "^1.9.0",
     "express": "^5.2.1",
     "lucide-react": "^1.96.0",
     "morgan": "^1.12.1",

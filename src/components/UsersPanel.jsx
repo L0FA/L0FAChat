@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Users, X } from "lucide-react";
 import { useChat } from "../hooks/useChat";
 import { usePresencia } from "../hooks/usePresencia";
+import Avatar from "./Avatar";
 
 export default function UsersPanel({ onUserClick }) {
-    const { connectedUsers, user } = useChat();
+    const { connectedUsers, user, perfiles } = useChat();
     const [open, setOpen] = useState(false);
     const { montado, saliendo } = usePresencia(open);
     const ref = useRef(null);
@@ -49,20 +50,18 @@ export default function UsersPanel({ onUserClick }) {
                     <ul className="flex max-h-72 flex-col gap-0.5 overflow-y-auto p-1.5">
                         {connectedUsers.map((u, i) => {
                             const nombre = typeof u === "string" ? u : u?.nombre || "Usuario";
-                            const avatar = typeof u === "string" ? null : u?.avatar;
+                            const perfil = perfiles[nombre] || u;
                             const isMe = nombre === user;
-                            const isImageAvatar = avatar && avatar.startsWith("data:image");
                             return (
                                 <li key={`${nombre}-${i}`}>
                                     <button
                                         onClick={() => { onUserClick?.(nombre); setOpen(false); }}
                                         className={`flex w-full items-center gap-2.5 rounded-ui px-2 py-1.5 text-left text-sm transition-colors hover:bg-campo ${isMe ? "bg-campo" : ""}`}                                    >
-                                        {isImageAvatar ? (
-                                            <img src={avatar} alt="" className="size-6 rounded-full object-cover" />
-                                        ) : (
-                                            <span className="flex size-6 items-center justify-center rounded-full bg-campo text-xs">{avatar || "😀"}</span>
-                                        )}
-                                        <span className="flex-1 truncate">{nombre}</span>
+                                        <Avatar valor={perfil?.avatar} tamaño="size-7 text-sm" />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate">{perfil?.apodo || nombre}</span>
+                                            {perfil?.estado && <span className="block truncate text-[11px] text-suave">{perfil.estado}</span>}
+                                        </span>
                                         {isMe && <span className="rounded-full bg-acento px-1.5 text-[0.65rem] font-semibold text-sobre-acento">vos</span>}
                                     </button>
                                 </li>

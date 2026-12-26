@@ -2,6 +2,7 @@ import React from "react";
 import { useChat } from "../hooks/useChat";
 import { MusicCard } from "./MusicPanel";
 import { formatearMensaje } from "../utils/formatearMensaje";
+import Avatar from "./Avatar";
 
 function getUserColor(username) {
     let hash = 0;
@@ -12,7 +13,7 @@ function getUserColor(username) {
     return `hsl(${h}, 70%, 60%)`;
 }
 
-function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsList = [], socket, userAvatar: propAvatar, isUserAdmin = false, onUserClick, highlightedMessageId, onReplyClick }) {
+function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsList = [], socket, perfil, encabezado = true, isUserAdmin = false, onUserClick, highlightedMessageId, onReplyClick }) {
     const { setReplyingTo } = useChat();
     const isMe = message.user === currentUser;
     const isAdmin = adminsList.includes(message.user);
@@ -24,7 +25,8 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
     const menuRef = React.useRef(null);
     const msgRef = React.useRef(null);
 
-    const userAvatar = propAvatar || message.senderAvatar;
+    // El apodo es lo que se muestra; el @nombre (la cuenta) acompaña para que nadie se haga pasar por otro
+    const nombreVisible = perfil?.apodo || message.user;
 
 
     const isHighlighted = highlightedMessageId === message.id;
@@ -142,24 +144,38 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
     const reactions = ["👍", "❤️", "😂", "😮", "😢", "🔥", "🎉", "👎"];
 
     return (
-        <div ref={msgRef} className={`flex flex-col ${isMe ? "items-end" : "items-start"} group animate-fade-in relative`} onContextMenu={handleContextMenu}>
-            {!isMe && (
-                <div className="flex items-center gap-1.5 mb-1 ml-2">
-                    {userAvatar && userAvatar.startsWith("data:image") && (
-                        <img src={userAvatar} alt="" className="w-4 h-4 rounded-full object-cover" />
-                    )}
-                    <span 
+        <div ref={msgRef} className={`group relative flex gap-2 animate-fade-in ${isMe ? "flex-row-reverse" : ""} ${encabezado ? "mt-2.5" : ""}`} onContextMenu={handleContextMenu}>
+            {/* Avatar al abrir cada grupo de mensajes; en los siguientes, un hueco del mismo ancho para alinear */}
+            {encabezado ? (
+                <button
+                    type="button"
+                    onClick={() => onUserClick?.(message.user)}
+                    aria-label={`Ver perfil de ${nombreVisible}`}
+                    className="mt-0.5 shrink-0 self-start rounded-full transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
+                >
+                    <Avatar valor={perfil?.avatar} tamaño="size-8 text-base sm:size-9 sm:text-lg" />
+                </button>
+            ) : (
+                <span className="w-8 shrink-0 sm:w-9" aria-hidden="true" />
+            )}
+
+            <div className={`flex min-w-0 max-w-[85%] flex-col sm:max-w-[78%] ${isMe ? "items-end" : "items-start"}`}>
+            {encabezado && !isMe && (
+                <div className="mb-1 ml-1 flex min-w-0 items-baseline gap-1.5">
+                    <button
+                        type="button"
                         onClick={() => onUserClick?.(message.user)}
-                        className="text-[0.7rem] font-bold flex items-center gap-1.5 cursor-pointer hover:underline"
+                        className="truncate text-[0.78rem] font-bold hover:underline"
                         style={{ color: userColor }}
                     >
-                        {message.user}
-                        {isAdmin && <span className="rounded-md bg-campo px-1.5 py-0.5 text-[0.65rem] font-medium text-acento">admin</span>}
-                    </span>
+                        {nombreVisible}
+                    </button>
+                    {perfil?.apodo && perfil.apodo !== message.user && <span className="truncate text-[0.7rem] text-suave">@{message.user}</span>}
+                    {isAdmin && <span className="rounded-md bg-campo px-1.5 py-0.5 text-[0.65rem] font-medium text-acento">admin</span>}
                 </div>
             )}
-            
-            <div className={`message-bubble ${isMe ? "message-mine" : "message-other"} ${isHighlighted ? "ring-2 ring-yellow-400" : ""}`}>
+
+            <div className={`message-bubble !max-w-full ${isMe ? "message-mine" : "message-other"} ${isHighlighted ? "ring-2 ring-yellow-400" : ""}`}>
                 {(message.replyToUser || message.replyToContent) && (
                     <div 
                         onClick={() => onReplyClick?.(message.replyToId)}
@@ -210,6 +226,7 @@ function MessageInner({ message, currentUser, onImageClick, onPlayMusic, adminsL
                         ))}
                     </div>
                 )}
+            </div>
             </div>
         </div>
     );

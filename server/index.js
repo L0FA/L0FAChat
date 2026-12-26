@@ -15,6 +15,7 @@ import { setupMessages } from "./modules/messages.js";
 import { setupMusic } from "./modules/music.js";
 import { setupPagination } from "./modules/pagination.js";
 import { setupCalls } from "./modules/calls.js";
+import { setupPerfiles } from "./modules/perfiles.js";
 
 const app = express();
 const server = createServer(app);
@@ -54,6 +55,7 @@ io.on("connection", async (socket) => {
         setupPagination(io, socket, connectedUsers);
         setupMusic(io, socket, connectedUsers);
         setupCalls(io, socket, connectedUsers);
+        setupPerfiles(io, socket, connectedUsers);
 
         // 3. Handlers globales de socket
         socket.on("Escribiendo", ({ typing }) => {
@@ -122,6 +124,21 @@ async function fetchWithTimeout(url, timeout = 5000) {
         throw e;
     }
 }
+
+// Título y portada de un link de Spotify para la cola de música (oEmbed público, sin clave)
+const SPOTIFY_LINK = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode)\/[A-Za-z0-9]{22}/;
+app.get("/api/spotify/oembed", async (req, res) => {
+    const url = String(req.query.url || "");
+    if (!SPOTIFY_LINK.test(url)) return res.status(400).json({ error: "link-invalido" });
+    try {
+        const r = await fetchWithTimeout(`https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`);
+        if (!r.ok) return res.status(404).json({ error: "no-encontrado" });
+        const { title, thumbnail_url } = await r.json();
+        res.json({ titulo: title || "Spotify", portada: thumbnail_url || null });
+    } catch {
+        res.status(502).json({ error: "spotify-no-responde" });
+    }
+});
 
 app.get("/api/giphy/trending", async (_, res) => {
     try {

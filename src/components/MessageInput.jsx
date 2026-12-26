@@ -1,6 +1,7 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useChat } from "../hooks/useChat";
 import EmojiStickerPanel from "./EmojiStickerPanel";
+import { precargarEmojis } from "../utils/selectorEmojis";
 import MediaDropdown from "./MediaDropdown";
 import { SendHorizontal, Smile, X } from "lucide-react";
 import { usePresencia } from "../hooks/usePresencia";
@@ -12,6 +13,16 @@ export default function MessageInput({ socket, onType, stopTyping, currentRoom }
     const emojis = usePresencia(showEmojiPanel);
     const [sendingId, setSendingId] = useState(null);
     const inputRef = useRef(null);
+
+    // Los emojis se preparan con el navegador libre, así el panel abre al instante la primera vez
+    useEffect(() => {
+        if (!("requestIdleCallback" in window)) {
+            const t = setTimeout(precargarEmojis, 3000);
+            return () => clearTimeout(t);
+        }
+        const id = requestIdleCallback(precargarEmojis, { timeout: 5000 });
+        return () => cancelIdleCallback(id);
+    }, []);
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();

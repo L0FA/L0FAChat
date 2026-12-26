@@ -51,7 +51,6 @@ export async function setupMessages(io, socket, connectedUsers) {
 
         const messagePayload = {
             id, content: messageContent, timestamp, user: currentUser.nombre,
-            senderAvatar: currentUser.avatar,
             replyToId: replyToId || null,
             replyToUser: replyToUser || null,
             replyToContent: replyToContent || null,

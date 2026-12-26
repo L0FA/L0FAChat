@@ -62,10 +62,13 @@ export async function initDatabase() {
     `);
 
     // Cuentas: hash de la contraseña (null = nombre sin reclamar, de antes de las cuentas) y sesiones por token
-    try {
-        await db.execute("ALTER TABLE Usuarios ADD COLUMN hash TEXT");
-    } catch {
-        // La columna ya existe
+    // Perfil: apodo, estado, bio y privacidad (JSON con qué campos ven los demás)
+    for (const columna of ["hash", "apodo", "estado", "bio", "privacidad"]) {
+        try {
+            await db.execute(`ALTER TABLE Usuarios ADD COLUMN ${columna} TEXT`);
+        } catch {
+            // La columna ya existe
+        }
     }
     await db.execute(`
         CREATE TABLE IF NOT EXISTS Sesiones (

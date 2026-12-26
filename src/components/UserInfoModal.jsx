@@ -1,58 +1,62 @@
-import React from "react";
+import { useEffect } from "react";
+import Avatar from "./Avatar";
 
+// Ficha de un usuario: solo muestra lo que esa persona dejó visible (lo oculto ni llega del server)
 export default function UserInfoModal({ user, onClose }) {
+    useEffect(() => {
+        const esc = (e) => e.key === "Escape" && onClose();
+        window.addEventListener("keydown", esc);
+        return () => window.removeEventListener("keydown", esc);
+    }, [onClose]);
+
     if (!user) return null;
 
-    const isImageAvatar = user.avatar && user.avatar.startsWith("data:image");
-    
-    const formatDate = (dateStr) => {
-        if (!dateStr) return "No disponible";
-        try {
-            const date = new Date(dateStr);
-            return date.toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" });
-        } catch {
-            return "No disponible";
-        }
-    };
+    const desde = user.creado
+        ? new Date(Number(user.creado)).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })
+        : null;
+    const titulo = user.apodo || user.nombre;
 
     return (
         <div className="entrar-fondo fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-            <div 
-                role="dialog" aria-modal="true" aria-label={`Perfil de ${user.nombre}`} className="superficie-fuerte entrar-modal w-full max-w-sm p-6 text-texto"
+            <div
+                role="dialog" aria-modal="true" aria-label={`Perfil de ${titulo}`} className="superficie-fuerte entrar-modal w-full max-w-sm p-6 text-texto"
                 onClick={e => e.stopPropagation()}
             >
-                <div className="flex flex-col items-center gap-4">
-                    {isImageAvatar ? (
-                        <img src={user.avatar} alt="" className="size-24 rounded-full object-cover ring-2 ring-acento ring-offset-4 ring-offset-transparent" />
-                    ) : (
-                        <div className="flex size-24 items-center justify-center rounded-full bg-campo text-5xl ring-2 ring-acento ring-offset-4 ring-offset-transparent">
-                            {user.avatar || "😀"}
-                        </div>
-                    )}
-                    
+                <div className="escalonar flex flex-col items-center gap-4">
+                    <Avatar valor={user.avatar} tamaño="size-24 text-5xl" className="ring-2 ring-acento ring-offset-4 ring-offset-transparent" />
+
                     <div className="text-center">
-                        <h3 className="text-2xl font-semibold">{user.nombre}</h3>
+                        <h3 className="text-2xl font-semibold">{titulo}</h3>
+                        {user.apodo && user.apodo !== user.nombre && <p className="text-sm text-suave">@{user.nombre}</p>}
                         {user.isAdmin && (
                             <span className="mt-2 inline-block rounded-full bg-acento px-3 py-0.5 text-xs font-semibold text-sobre-acento">
                                 Administrador
                             </span>
                         )}
+                        {user.estado && <p className="mt-3 text-sm">{user.estado}</p>}
                     </div>
 
-                    <div className="w-full border-t border-linea pt-4 mt-2">
-                        <div className="flex justify-between items-center py-2">
-                            <span className="text-sm text-suave">En L0FAChat desde</span>
-                            <span className="text-sm">{formatDate(user.creado)}</span>
-                        </div>
-                        <div className="flex justify-between items-center py-2">
-                            <span className="text-suave text-sm">Estado</span>
-                            <span className="flex items-center gap-1.5 text-sm"><span className="size-2 rounded-full bg-green-400" aria-hidden="true" /> Conectado</span>
-                        </div>
-                    </div>
+                    {user.bio && <p className="w-full whitespace-pre-line text-center text-sm text-suave">{user.bio}</p>}
 
-                    <button 
+                    <dl className="mt-1 w-full border-t border-linea pt-3">
+                        {desde && (
+                            <div className="flex items-center justify-between py-2">
+                                <dt className="text-sm text-suave">En L0FAChat desde</dt>
+                                <dd className="text-sm">{desde}</dd>
+                            </div>
+                        )}
+                        <div className="flex items-center justify-between py-2">
+                            <dt className="text-sm text-suave">Ahora</dt>
+                            <dd className="flex items-center gap-1.5 text-sm">
+                                <span className={`size-2 rounded-full ${user.conectado ? "bg-green-400" : "bg-suave/50"}`} aria-hidden="true" />
+                                {user.conectado ? "Conectado" : "Desconectado"}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <button
                         onClick={onClose}
-                        className="mt-2 w-full rounded-ui bg-campo py-2 text-sm font-medium transition-colors hover:bg-acento hover:text-sobre-acento"
+                        className="mt-1 w-full rounded-ui bg-campo py-2 text-sm font-medium transition-colors hover:bg-acento hover:text-sobre-acento"
                     >
                         Cerrar
                     </button>

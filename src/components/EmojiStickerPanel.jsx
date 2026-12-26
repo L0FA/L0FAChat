@@ -1,7 +1,28 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import "emoji-picker-element";
-import es from "emoji-picker-element/i18n/es";
+import { obtenerSelector } from "../utils/selectorEmojis";
 import { useTheme } from "../hooks/useTheme";
+
+function SelectorEmojis({ claro, onElegir }) {
+    const contenedorRef = useRef(null);
+    const onElegirRef = useRef(onElegir);
+    useEffect(() => {
+        onElegirRef.current = onElegir;
+    });
+
+    useEffect(() => {
+        const picker = obtenerSelector();
+        picker.className = claro ? "light" : "dark";
+        const alElegir = (e) => onElegirRef.current(e.detail.unicode);
+        picker.addEventListener("emoji-click", alElegir);
+        contenedorRef.current.appendChild(picker);
+        return () => {
+            picker.removeEventListener("emoji-click", alElegir);
+            picker.remove();
+        };
+    }, [claro]);
+
+    return <div ref={contenedorRef} />;
+}
 
 const DEFAULT_STICKERS = [
     "😂","😭","🥺","😍","🤣","😊","🙏","💀","❤️","😩",
@@ -13,22 +34,8 @@ export default function EmojiStickerPanel({ socket, currentRoom, onEmojiSelect, 
     const [customStickers, setCustomStickers] = useState(() =>
         JSON.parse(localStorage.getItem("customStickers") || "[]")
     );
-    const pickerRef = useRef(null);
     const { temaVisible } = useTheme();
     const fileRef = useRef(null);
-
-    // Hookear el emoji-picker-element
-    useEffect(() => {
-        const picker = pickerRef.current;
-        if (!picker) return;
-        const handler = (e) => {
-            onEmojiSelect(e.detail.unicode);
-            onClose();
-        };
-        picker.i18n = es; // buscador y categorías en español
-        picker.addEventListener("emoji-click", handler);
-        return () => picker.removeEventListener("emoji-click", handler);
-    }, [onEmojiSelect, onClose, tab]);
 
 const sendSticker = useCallback((data, tipo) => {
     socket?.emit("Sticker en Chat", { data, tipo, timestamp: Date.now(), room: currentRoom });
@@ -79,25 +86,11 @@ const sendSticker = useCallback((data, tipo) => {
 
             {/* Tab Emojis */}
             {tab === "emojis" && (
-                <emoji-picker
-                    ref={pickerRef}
-                    class={temaVisible.claro ? "light" : "dark"}
-                    style={{
-                        width: "100%",
-                        height: "300px",
-                        // Atado a los tokens del tema: sigue a cualquier tema, también al claro
-                        "--background": "transparent",
-                        "--border-color": "var(--linea)",
-                        "--input-border-color": "var(--linea)",
-                        "--input-font-color": "var(--texto)",
-                        "--input-placeholder-color": "var(--suave)",
-                        "--input-border-radius": "var(--radio)",
-                        "--indicator-color": "var(--acento)",
-                        "--outline-color": "var(--acento)",
-                        "--button-hover-background": "var(--campo)",
-                        "--button-active-background": "var(--campo)",
-                        "--category-font-color": "var(--suave)",
-                        "--border-radius": "0"
+                <SelectorEmojis
+                    claro={!!temaVisible.claro}
+                    onElegir={(emoji) => {
+                        onEmojiSelect(emoji);
+                        onClose();
                     }}
                 />
             )}

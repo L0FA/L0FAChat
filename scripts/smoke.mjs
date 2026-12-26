@@ -100,13 +100,33 @@ try {
     assert.equal(jefa.login?.isAdmin, true, "con la clave se crea la cuenta admin");
     jefa.socket.close();
 
+    // 7. Perfil: apodo y estado se guardan; lo oculto no les llega a los demás; los límites se respetan
+    const pedir = (s, evento, datos) => new Promise((ok) => (datos === undefined ? s.emit(evento, ok) : s.emit(evento, datos, ok)));
+    const cambioVisto = new Promise((ok) => beto.on("Perfil Actualizado", (p) => p.nombre === "ana" && ok(p)));
+    const guardado = await pedir(ana, "Actualizar Perfil", { apodo: "  Anita  ", estado: "🎧 Escuchando", bio: "secreta", avatar: "🦊", privacidad: { bio: false } });
+    assert.equal(guardado.status, "ok");
+    assert.equal(guardado.perfil.apodo, "Anita", "el apodo se guarda sin espacios de más");
+    assert.equal(guardado.perfil.bio, null, "la bio oculta no sale del server");
+    assert.equal((await cambioVisto).estado, "🎧 Escuchando", "los demás reciben el cambio en vivo");
+    const [vista] = (await pedir(beto, "Perfiles", { nombres: ["ana"] })).perfiles;
+    assert.equal(vista.bio, null);
+    assert.equal(vista.avatar, "🦊");
+    const propio = await pedir(ana, "Mi Perfil");
+    assert.equal(propio.perfil.bio, "secreta", "el dueño sí ve lo que ocultó");
+    assert.equal(propio.perfil.privacidad.bio, false);
+    assert.equal((await pedir(ana, "Actualizar Perfil", { apodo: "x".repeat(33) })).motivo, "muy-largo");
+    assert.equal((await pedir(ana, "Actualizar Perfil", { avatar: "<script>" })).motivo, "avatar-invalido");
+    // 8. El historial de la sala de admins no se puede paginar sin ser admin
+    const admins = await pedir(beto, "Cargar mensajes anteriores", { beforeTimestamp: Date.now(), room: "sala-admins-global" });
+    assert.equal(admins.status, "error", "un no-admin no lee la sala de admins");
+
     // 4. Sin claves de GIFs, el endpoint responde vacío en vez de fallar
     const gifs = await (await fetch(`${URL}/api/giphy/trending`)).json();
     assert.deepEqual(gifs, { data: [] });
 
     ana.close();
     beto.close();
-    console.log("smoke: ok (6 grupos de verificaciones)");
+    console.log("smoke: ok (8 grupos de verificaciones)");
 } finally {
     db.close();
     const cerrado = new Promise((ok) => server.once("exit", ok));

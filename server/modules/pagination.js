@@ -7,6 +7,18 @@ import { db } from "./database.js";
 
 const PAGE_SIZE = 20;
 
+// Admin por ADMINS o marcado como admin en la sala de admins
+async function esAdminDeSala(usuario) {
+    if (!usuario) return false;
+    const admins = (process.env.ADMINS || "").split(",").map(a => a.trim().toLowerCase()).filter(Boolean);
+    if (admins.includes(usuario.nombre.toLowerCase())) return true;
+    const { rows } = await db.execute({
+        sql: "SELECT esAdmin FROM MiembrosSala WHERE salaId = ? AND usuario = ?",
+        args: ["sala-admins-global", usuario.nombre]
+    });
+    return Number(rows[0]?.esAdmin) === 1;
+}
+
 export async function setupPagination(io, socket, connectedUsers) {
     // ---- CARGAR MENSAJES ANTERIORES ----
     socket.on("Cargar mensajes anteriores", async ({ beforeTimestamp, room } = {}, cb) => {
@@ -15,36 +27,23 @@ export async function setupPagination(io, socket, connectedUsers) {
         const queryRoom = room || user?.sala || "sala-global";
 
         try {
-            let results;
-            // Cargar mensajes filtrados por sala
-            results = await db.execute({
+            // Mismo control que "Cargar Mensajes Sala": antes se podía paginar el historial de admins sin serlo
+            if (queryRoom === "sala-admins-global" && !(await esAdminDeSala(user))) return cb?.({ status: "error" });
+
+            const results = await db.execute({
                 sql: `SELECT * FROM Mensajes WHERE timestamp < ? AND room = ? ORDER BY timestamp DESC LIMIT ${PAGE_SIZE}`,
                 args: [beforeTimestamp, queryRoom]
             });
-            
+
             const rows = [...results.rows].reverse();
-            
-            // Batch query para avatares
-            const uniqueUsers = [...new Set(rows.map(r => r.user).filter(Boolean))];
-            let avatarMap = {};
-            if (uniqueUsers.length > 0) {
-                const placeholders = uniqueUsers.map(() => "?").join(",");
-                const avatarResults = await db.execute({
-                    sql: `SELECT nombre, avatar FROM Usuarios WHERE nombre IN (${placeholders})`,
-                    args: uniqueUsers
-                });
-                for (const row of avatarResults.rows) {
-                    avatarMap[row.nombre] = row.avatar;
-                }
-            }
-            
+
+            // Los avatares y apodos ya no viajan en cada mensaje: el cliente pide el perfil de cada autor una vez
             const messagePayloads = rows.map(row => ({
                 id: row.id,
                 type: row.type || "text",
                 content: row.content,
                 timestamp: row.timestamp,
                 user: row.user || "Invitado",
-                senderAvatar: avatarMap[row.user] || null,
                 replyToId: row.replyToId || null,
                 replyToUser: row.replyToUser || null,
                 edited: Number(row.edited) === 1,
@@ -76,71 +75,31 @@ export async function setupPagination(io, socket, connectedUsers) {
     // ---- CARGAR MENSAJES POR SALA ----
     socket.on("Cargar Mensajes Sala", async ({ room }, _cb) => {
         const currentUser = connectedUsers.get(socket.id);
-        const adminList = (process.env.ADMINS || "").split(",").map(a => a.trim().toLowerCase()).filter(Boolean);
-        const isHardcodedAdmin = currentUser && adminList.includes(currentUser.nombre.toLowerCase());
-        
-        console.log(`📥 [PAGINATION] Cargar Mensajes de sala: ${room} para usuario: ${currentUser?.nombre || "N/A"}`);
+        const sala = room || "sala-global";
 
         try {
-            // Unir socket a la sala
-            if (room && !socket.rooms.has(room)) socket.join(room);
-            
-            // 1. Detección robusta de Admin en paralelo con la búsqueda de mensajes si el ID es conocido
-            let isAuthorizedAdmin = isHardcodedAdmin;
-            
-            if (room === "sala-admins-global" && currentUser) {
-                const adminCheck = await db.execute({
-                    sql: "SELECT esAdmin FROM MiembrosSala WHERE salaId = ? AND usuario = ?",
-                    args: ["sala-admins-global", currentUser.nombre]
-                });
-                isAuthorizedAdmin = isHardcodedAdmin || (adminCheck.rows.length > 0 && adminCheck.rows[0].esAdmin === 1);
-            }
-
-            // --- SEGURIDAD: Bloquear acceso si la sala es ADMIN y el usuario NO ---
-            if (room === "sala-admins-global" && !isAuthorizedAdmin) {
+            if (sala === "sala-admins-global" && !(await esAdminDeSala(currentUser))) {
                 console.log(`🚫 [SECURITY] Acceso denegado a historial admin para: ${currentUser?.nombre}`);
                 return _cb?.({ status: "error", message: "Acceso denegado" });
             }
+            if (!socket.rooms.has(sala)) socket.join(sala);
 
-            // 2. Ejecutar búsqueda de mensajes
-            let results;
-            if (room === "sala-admins-global" && isAuthorizedAdmin) {
-                // Solo mensajes de la sala de admins, no todos los mensajes del sistema
-                results = await db.execute({
-                    sql: `SELECT * FROM Mensajes WHERE room = ? ORDER BY timestamp DESC LIMIT ${PAGE_SIZE}`,
-                    args: ["sala-admins-global"]
-                });
-            } else {
-                results = await db.execute({
-                    sql: `SELECT * FROM Mensajes WHERE room = ? ORDER BY timestamp DESC LIMIT ${PAGE_SIZE}`,
-                    args: [room || "sala-global"]
-                });
-            }
-
+            const results = await db.execute({
+                sql: `SELECT * FROM Mensajes WHERE room = ? ORDER BY timestamp DESC LIMIT ${PAGE_SIZE}`,
+                args: [sala]
+            });
             const rows = [...results.rows].reverse();
-            
-            // 3. Obtener avatares y verificar 'hasMore' en paralelo
-            const uniqueUsers = [...new Set(rows.map(r => r.user).filter(Boolean))];
-            
-            const [avatarResults, olderCheck] = await Promise.all([
-                uniqueUsers.length > 0 
-                  ? db.execute({ sql: `SELECT nombre, avatar FROM Usuarios WHERE nombre IN (${uniqueUsers.map(() => "?").join(",")})`, args: uniqueUsers })
-                  : Promise.resolve({ rows: [] }),
-                rows.length > 0
-                  ? db.execute({ sql: "SELECT 1 FROM Mensajes WHERE timestamp < ? AND room = ? LIMIT 1", args: [rows[0].timestamp, room || "sala-global"] })
-                  : Promise.resolve({ rows: [] })
-            ]);
 
-            const avatarMap = {};
-            avatarResults.rows.forEach(r => avatarMap[r.nombre] = r.avatar);
-            
+            const olderCheck = rows.length > 0
+                ? await db.execute({ sql: "SELECT 1 FROM Mensajes WHERE timestamp < ? AND room = ? LIMIT 1", args: [rows[0].timestamp, sala] })
+                : { rows: [] };
+
             const messages = rows.map(row => ({
                 id: row.id,
                 type: row.type || "text",
                 content: row.content,
                 timestamp: row.timestamp,
                 user: row.user || "Invitado",
-                senderAvatar: avatarMap[row.user] || null,
                 replyToId: row.replyToId || null,
                 replyToUser: row.replyToUser || null,
                 replyToContent: row.replyToContent || null,

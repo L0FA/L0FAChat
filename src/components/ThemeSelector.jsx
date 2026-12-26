@@ -4,38 +4,70 @@
 // Panel lateral (abajo en mobile) para que el chat siga a la vista: al pasar el mouse o enfocar un tema,
 // toda la app lo previsualiza detrás; al hacer clic se aplica. Las miniaturas usan la animación real del tema.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "../hooks/useTheme";
 import { usePresencia } from "../hooks/usePresencia";
 
-// Miniatura: muestra un cuadro de la animación y la anima en vivo solo mientras está activa (hover/foco),
-// así no corren 17 canvas a la vez.
+// Fotos de las miniaturas: se sacan una sola vez por sesión, de a tres y en segundo plano (apenas carga el chat),
+// y quedan en memoria. Antes se generaban las 17 a la vez en cada apertura, y eso trababa el panel.
+const ANCHO = 240, ALTO = 150;
+const fotos = new Map();
+const oyentes = new Set();
+let precarga = null;
+
+function sacarFoto(tema) {
+    return new Promise((resolve) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = ANCHO;
+        canvas.height = ALTO;
+        const anim = tema.crear(canvas.getContext("2d"), canvas);
+        // Algunas animaciones (Rosa, Dark Pink) tardan en llenar el cuadro
+        setTimeout(() => {
+            resolve(canvas.toDataURL("image/webp", 0.7));
+            anim?.stop();
+        }, 900);
+    });
+}
+
+function precargarMiniaturas(temas) {
+    if (precarga) return;
+    const cola = temas.filter((t) => !fotos.has(t.id));
+    const trabajar = async () => {
+        for (let t = cola.shift(); t; t = cola.shift()) {
+            fotos.set(t.id, await sacarFoto(t));
+            oyentes.forEach((o) => o());
+        }
+    };
+    precarga = Promise.all([trabajar(), trabajar(), trabajar()]);
+}
+
+const suscribir = (o) => {
+    oyentes.add(o);
+    return () => oyentes.delete(o);
+};
+
+// Miniatura: la foto guardada; en vivo solo mientras se pasa el mouse o tiene el foco.
+// Mientras la foto no está, un degradé con los colores del tema ocupa su lugar.
 function MiniaturaTema({ tema, viva }) {
     const canvasRef = useRef(null);
-    const [foto, setFoto] = useState(null);
+    const foto = useSyncExternalStore(suscribir, () => fotos.get(tema.id));
 
     useEffect(() => {
+        if (!viva) return;
         const canvas = canvasRef.current;
-        const ctx = canvas.getContext("2d");
-        canvas.width = 320;
-        canvas.height = 200;
-        const anim = tema.crear(ctx, canvas);
-        if (viva) return () => anim?.stop();
-        // Deja correr la animación un instante para que el cuadro tenga contenido y guarda la foto
-        const t = setTimeout(() => {
-            setFoto(canvas.toDataURL("image/webp", 0.7));
-            anim?.stop();
-        }, 900); // algunas animaciones (Rosa, Dark Pink) tardan en llenar el cuadro
-        return () => {
-            clearTimeout(t);
-            anim?.stop();
-        };
+        canvas.width = ANCHO;
+        canvas.height = ALTO;
+        const anim = tema.crear(canvas.getContext("2d"), canvas);
+        return () => anim?.stop();
     }, [tema, viva]);
 
     return (
-        <div className="relative aspect-[16/10] overflow-hidden rounded-[calc(var(--radio)-4px)] bg-black/40">
-            <canvas ref={canvasRef} className={`absolute inset-0 h-full w-full ${viva || !foto ? "" : "invisible"}`} />
-            {foto && !viva && <img src={foto} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+        <div
+            className="relative aspect-[16/10] overflow-hidden rounded-[calc(var(--radio)-4px)]"
+            style={{ background: `radial-gradient(circle at 30% 30%, ${tema.acento}55, transparent 60%), rgb(${tema.tinte})` }}
+        >
+            {foto && <img src={foto} alt="" decoding="async" className="entrar-fondo absolute inset-0 h-full w-full object-cover" />}
+            {viva && <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />}
             {/* Muestra de la paleta: una burbuja ajena y una propia con el acento del tema */}
             <div className="absolute inset-x-2 bottom-2 flex flex-col gap-1">
                 <span className="h-2.5 w-3/5 rounded-full" style={{ background: `rgb(${tema.tinte} / 0.85)` }} />
@@ -61,9 +93,28 @@ export default function ThemeSelector() {
     const { montado, saliendo } = usePresencia(open);
     const [pestaña, setPestaña] = useState("tema");
     const panelRef = useRef(null);
+    const esperaRef = useRef(null);
+
+    // Las miniaturas se preparan cuando el navegador está libre, así el panel abre con todo listo
+    useEffect(() => {
+        const preparar = () => precargarMiniaturas(TEMAS);
+        if ("requestIdleCallback" in window) {
+            const id = requestIdleCallback(preparar, { timeout: 4000 });
+            return () => cancelIdleCallback(id);
+        }
+        const t = setTimeout(preparar, 2500);
+        return () => clearTimeout(t);
+    }, [TEMAS]);
+
+    // La vista previa espera un instante: pasar el mouse por encima de varios temas no rearma el fondo cada vez
+    const previsualizar = (id) => {
+        clearTimeout(esperaRef.current);
+        if (id === null) return setPreviewTheme(null);
+        esperaRef.current = setTimeout(() => setPreviewTheme(id), 120);
+    };
 
     const cerrar = () => {
-        setPreviewTheme(null);
+        previsualizar(null);
         setOpen(false);
     };
 
@@ -78,7 +129,10 @@ export default function ThemeSelector() {
     return (
         <>
             <button
-                onClick={() => setOpen(true)}
+                onClick={() => {
+                    precargarMiniaturas(TEMAS);
+                    setOpen(true);
+                }}
                 aria-haspopup="dialog"
                 className="superficie flex items-center gap-2 px-3 py-2 text-sm font-medium text-texto transition-colors hover:border-acento"
             >
@@ -110,7 +164,7 @@ export default function ThemeSelector() {
                                     role="tab"
                                     aria-selected={pestaña === id}
                                     onClick={() => {
-                                        setPreviewTheme(null);
+                                        previsualizar(null);
                                         setPestaña(id);
                                     }}
                                     className={`rounded-[calc(var(--radio)-4px)] py-1.5 text-sm font-medium transition-colors ${
@@ -126,7 +180,7 @@ export default function ThemeSelector() {
                             {pestaña === "tema" ? (
                                 <>
                                     <p className="mb-4 text-sm text-suave">Pasá el mouse por un tema para verlo en todo el chat. Tocalo para quedártelo.</p>
-                                    <ul className="grid grid-cols-2 gap-3" onMouseLeave={() => setPreviewTheme(null)}>
+                                    <ul className="grid grid-cols-2 gap-3" onMouseLeave={() => previsualizar(null)}>
                                         {TEMAS.map((t) => {
                                             const activo = theme === t.id;
                                             const viendo = previewTheme === t.id;
@@ -134,12 +188,12 @@ export default function ThemeSelector() {
                                                 <li key={t.id}>
                                                     <button
                                                         aria-pressed={activo}
-                                                        onMouseEnter={() => setPreviewTheme(t.id)}
-                                                        onFocus={() => setPreviewTheme(t.id)}
-                                                        onBlur={() => setPreviewTheme(null)}
+                                                        onMouseEnter={() => previsualizar(t.id)}
+                                                        onFocus={() => previsualizar(t.id)}
+                                                        onBlur={() => previsualizar(null)}
                                                         onClick={() => {
                                                             changeTheme(t.id);
-                                                            setPreviewTheme(null);
+                                                            previsualizar(null);
                                                         }}
                                                         className={`w-full rounded-ui border p-1.5 text-left transition-colors ${
                                                             activo ? "border-acento bg-campo" : "border-transparent hover:bg-campo"

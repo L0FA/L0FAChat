@@ -4,6 +4,7 @@
 // ============================================
 
 import { db } from "./database.js";
+import { perfilesPublicos } from "./perfiles.js";
 
 const generateId = () => `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
@@ -155,13 +156,9 @@ export function setupRooms(socket, connectedUsers) {
     // ---- OBTENER INFO USUARIO ----
     socket.on("Obtener Info Usuario", async ({ targetUser }, cb) => {
         try {
-            const result = await db.execute({
-                sql: "SELECT nombre, avatar, creado FROM Usuarios WHERE nombre = ?",
-                args: [targetUser]
-            });
-            
-            if (result.rows.length > 0) {
-                cb?.({ status: "ok", info: result.rows[0] });
+            const [info] = typeof targetUser === "string" ? await perfilesPublicos([targetUser]) : [];
+            if (info) {
+                cb?.({ status: "ok", info });
             } else {
                 cb?.({ status: "error" });
             }
