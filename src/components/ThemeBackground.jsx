@@ -1,45 +1,45 @@
 // ============================================
-// 🎨 THEME BACKGROUND - Canvas animado por tema
+// 🎨 THEME BACKGROUND - Fondo animado por tema
 // ============================================
 // Muestra el tema activo o, mientras se pasa el mouse por el selector, el que se está previsualizando.
 // También aplica la paleta del tema a la app: es un componente hoja, así la vista previa no re-renderiza el chat.
+// Cada tema recibe un canvas nuevo (key): uno con shader (WebGL) no puede reutilizar el de un tema 2D.
 
 import { useEffect, useRef } from "react";
 import { useTheme, useAplicarTema } from "../hooks/useTheme";
 
-export default function ThemeBackground() {
-    const { temaVisible, estilo } = useTheme();
+function Lienzo({ tema, estilo }) {
     const canvasRef = useRef(null);
-    useAplicarTema(temaVisible, estilo);
 
     useEffect(() => {
         const canvas = canvasRef.current;
-        if (!canvas) return;
-        const ctx = canvas.getContext("2d");
         let anim = null;
-
         const iniciar = () => {
             anim?.stop();
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
-            anim = temaVisible.crear(ctx, canvas);
+            anim = tema.crear(canvas);
         };
         iniciar();
         window.addEventListener("resize", iniciar);
-
         return () => {
             window.removeEventListener("resize", iniciar);
             anim?.stop();
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
         };
-    }, [temaVisible]);
+    }, [tema]);
 
     return (
         <canvas
             ref={canvasRef}
             aria-hidden="true"
-            className="fixed inset-0 pointer-events-none transition-opacity duration-500"
+            className="pointer-events-none fixed inset-0 h-full w-full transition-opacity duration-500"
             style={{ zIndex: -10, opacity: estilo === "minimal" ? 0.35 : 1 }}
         />
     );
+}
+
+export default function ThemeBackground() {
+    const { temaVisible, estilo } = useTheme();
+    useAplicarTema(temaVisible, estilo);
+    return <Lienzo key={temaVisible.id} tema={temaVisible} estilo={estilo} />;
 }

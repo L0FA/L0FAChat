@@ -1,184 +1,100 @@
 // ============================================
-// 🤖 TEMA CYBERPUNK - Red neuronal con glitch (Optimizado)
+// 🌆 TEMA CYBERPUNK — ciudad bajo la lluvia
 // ============================================
+// Dos líneas de edificios a contraluz de un horizonte magenta, con ventanas encendidas que parpadean,
+// letreros de neón que laten y lluvia que cae en diagonal. La ciudad se dibuja una vez; por cuadro
+// solo cambian la lluvia, los letreros y algunas ventanas.
+import { quieto } from "./shader";
 
-export function createCyberpunkAnimation(ctx, canvas) {
-    let animId = null;
-    let stopped = false;
-    let glitchFrame = 0;
+const azar = (min, max) => min + Math.random() * (max - min);
 
-    // Nodos principales de la red
-    const nodes = Array.from({ length: 25 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.3,
-        vy: (Math.random() - 0.5) * 0.3,
-        size: 3 + Math.random() * 4,
-        pulse: Math.random() * Math.PI * 2,
-        color: Math.random() > 0.7 ? "#ff0080" : "#00ffff"
+export function createCyberpunkAnimation(canvas) {
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    let id = null, t = 0;
+
+    // Cielo y edificios del fondo, fijos
+    const fondo = document.createElement("canvas");
+    fondo.width = W;
+    fondo.height = H;
+    const f = fondo.getContext("2d");
+    const cielo = f.createLinearGradient(0, 0, 0, H);
+    cielo.addColorStop(0, "#0b0518");
+    cielo.addColorStop(0.62, "#2a0c3f");
+    cielo.addColorStop(0.8, "#5c1650");
+    cielo.addColorStop(1, "#14061f");
+    f.fillStyle = cielo;
+    f.fillRect(0, 0, W, H);
+
+    const edificios = (base, altoMax, color, conAntenas) => {
+        const lista = [];
+        for (let x = -20; x < W + 20; ) {
+            const ancho = azar(40, 110);
+            const alto = azar(altoMax * 0.35, altoMax);
+            lista.push({ x, ancho, alto, top: base - alto });
+            f.fillStyle = color;
+            f.fillRect(x, base - alto, ancho, alto + H);
+            if (conAntenas && Math.random() < 0.35) f.fillRect(x + ancho * 0.5, base - alto - azar(15, 45), 2, 45);
+            x += ancho + azar(-6, 10);
+        }
+        return lista;
+    };
+    edificios(H * 0.82, H * 0.45, "#1d0b2e", true);
+    const cercanos = edificios(H * 0.95, H * 0.55, "#0c0614", false);
+
+    // Ventanas de los edificios cercanos (las que parpadean se eligen al azar en cada cuadro)
+    const colores = ["255, 92, 190", "64, 230, 255", "255, 200, 90"];
+    const ventanas = [];
+    for (const e of cercanos) {
+        for (let y = e.top + 12; y < H * 0.95 - 10; y += 14) {
+            for (let x = e.x + 8; x < e.x + e.ancho - 10; x += 12) {
+                if (Math.random() < 0.18) ventanas.push({ x, y, color: colores[Math.floor(Math.random() * 3)], on: Math.random() < 0.8 });
+            }
+        }
+    }
+    const letreros = cercanos.filter(() => Math.random() < 0.25).map((e) => ({
+        x: e.x + azar(6, Math.max(8, e.ancho - 40)),
+        y: e.top + azar(20, 60),
+        ancho: azar(24, 40),
+        color: colores[Math.floor(Math.random() * 2)],
+        fase: Math.random() * 10,
     }));
+    const gotas = Array.from({ length: Math.round((W * H) / 9000) + 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: azar(9, 16), largo: azar(10, 22) }));
 
-    // Líneas de datos
-    const dataLines = Array.from({ length: 30 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        length: 60 + Math.random() * 120,
-        dir: Math.random() > 0.5 ? "h" : "v",
-        speed: 1 + Math.random() * 2,
-        alpha: 0
-    }));
-
-    // Hexágonos decorativos
-    const hexagons = Array.from({ length: 8 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        size: 30 + Math.random() * 50,
-        rotation: Math.random() * Math.PI * 2,
-        rotationSpeed: (Math.random() - 0.5) * 0.002
-    }));
-
-    const drawHexagon = (x, y, size, rotation, color, alpha) => {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(rotation);
+    const cuadro = () => {
+        t += 1;
+        ctx.drawImage(fondo, 0, 0);
+        for (const v of ventanas) {
+            if (Math.random() < 0.0008) v.on = !v.on;
+            if (!v.on) continue;
+            ctx.fillStyle = `rgba(${v.color}, 0.55)`;
+            ctx.fillRect(v.x, v.y, 5, 7);
+        }
+        for (const l of letreros) {
+            const pulso = 0.55 + Math.sin(t * 0.05 + l.fase) * 0.25 + (Math.random() < 0.01 ? -0.4 : 0);
+            ctx.shadowColor = `rgba(${l.color}, 0.9)`;
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = `rgba(${l.color}, ${pulso})`;
+            ctx.fillRect(l.x, l.y, l.ancho, 4);
+        }
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(170, 200, 255, 0.22)";
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-            const angle = (Math.PI / 3) * i;
-            const hx = Math.cos(angle) * size;
-            const hy = Math.sin(angle) * size;
-            if (i === 0) ctx.moveTo(hx, hy);
-            else ctx.lineTo(hx, hy);
+        for (const g of gotas) {
+            g.y += g.v;
+            g.x -= g.v * 0.25;
+            if (g.y > H) {
+                g.y = -g.largo;
+                g.x = Math.random() * W * 1.2;
+            }
+            ctx.moveTo(g.x, g.y);
+            ctx.lineTo(g.x + g.largo * 0.25, g.y - g.largo);
         }
-        ctx.closePath();
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = alpha;
-        ctx.lineWidth = 1.5;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = color;
         ctx.stroke();
-        ctx.restore();
+        if (!quieto()) id = requestAnimationFrame(cuadro);
     };
+    cuadro();
 
-    const animate = () => {
-        if (stopped) return;
-
-        // Fondo oscuro con gradiente
-        const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        bgGradient.addColorStop(0, "rgba(5, 0, 15, 0.1)");
-        bgGradient.addColorStop(0.5, "rgba(10, 0, 20, 0.1)");
-        bgGradient.addColorStop(1, "rgba(5, 0, 10, 0.1)");
-        ctx.fillStyle = bgGradient;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Dibujar hexágonos de fondo
-        hexagons.forEach(h => {
-            h.rotation += h.rotationSpeed;
-            drawHexagon(h.x, h.y, h.size, h.rotation, "#ff0080", 0.08);
-        });
-
-        // Actualizar y dibujar nodos
-        nodes.forEach(n => {
-            n.x += n.vx;
-            n.y += n.vy;
-            n.pulse += 0.04;
-
-            if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
-            if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
-
-            const sizeMod = (Math.sin(n.pulse) + 1) * 1.5;
-            ctx.beginPath();
-            ctx.arc(n.x, n.y, n.size + sizeMod, 0, Math.PI * 2);
-            ctx.fillStyle = n.color;
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = n.color;
-            ctx.fill();
-            ctx.shadowBlur = 0;
-        });
-
-        // Dibujar conexiones entre nodos cercanos
-        ctx.lineWidth = 0.8;
-        for (let i = 0; i < nodes.length; i++) {
-            for (let j = i + 1; j < nodes.length; j++) {
-                const dx = nodes[i].x - nodes[j].x;
-                const dy = nodes[i].y - nodes[j].y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-
-                if (dist < 180) {
-                    const alpha = (1 - dist / 180) * 0.3;
-                    const gradient = ctx.createLinearGradient(
-                        nodes[i].x, nodes[i].y,
-                        nodes[j].x, nodes[j].y
-                    );
-                    gradient.addColorStop(0, `rgba(255, 0, 128, ${alpha})`);
-                    gradient.addColorStop(1, `rgba(0, 255, 255, ${alpha})`);
-                    ctx.strokeStyle = gradient;
-                    ctx.beginPath();
-                    ctx.moveTo(nodes[i].x, nodes[i].y);
-                    ctx.lineTo(nodes[j].x, nodes[j].y);
-                    ctx.stroke();
-                }
-            }
-        }
-
-        // Líneas de datos en movimiento
-        dataLines.forEach(d => {
-            d.alpha += d.dir === "h" ? 0.02 : -0.015;
-            if (d.alpha >= 1) d.alpha = 1;
-            if (d.alpha <= 0) {
-                d.alpha = 0;
-                d.x = Math.random() * canvas.width;
-                d.y = Math.random() * canvas.height;
-            }
-
-            const currentAlpha = Math.abs(Math.sin(d.alpha));
-            ctx.strokeStyle = `rgba(0, 255, 255, ${currentAlpha})`;
-            ctx.lineWidth = 1.5;
-            ctx.shadowBlur = 8;
-            ctx.shadowColor = "#00ffff";
-            ctx.beginPath();
-            if (d.dir === "h") {
-                ctx.moveTo(d.x, d.y);
-                ctx.lineTo(d.x + d.length, d.y);
-            } else {
-                ctx.moveTo(d.x, d.y);
-                ctx.lineTo(d.x, d.y + d.length);
-            }
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-        });
-
-        // Efectos de glitch
-        glitchFrame++;
-        if (glitchFrame % 80 === 0) {
-            const y = Math.random() * canvas.height;
-            const h = 15 + Math.random() * 25;
-            ctx.globalAlpha = 0.15;
-            ctx.drawImage(canvas, 0, y, canvas.width, h, (Math.random() - 0.5) * 30, y, canvas.width, h);
-            ctx.globalAlpha = 1;
-        }
-
-        // Flash aleatorio
-        if (Math.random() < 0.002) {
-            ctx.fillStyle = "rgba(255, 0, 140, 0.15)";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
-
-        // Scanlines
-        ctx.fillStyle = "rgba(0, 0, 0, 0.03)";
-        for (let y = 0; y < canvas.height; y += 3) {
-            ctx.fillRect(0, y, canvas.width, 1);
-        }
-
-        if (!stopped) animId = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    return {
-        stop: () => {
-            stopped = true;
-            if (animId) cancelAnimationFrame(animId);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-    };
+    return { stop: () => cancelAnimationFrame(id) };
 }

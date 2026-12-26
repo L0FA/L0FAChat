@@ -1,117 +1,81 @@
 // ============================================
-// 🌙 TEMA DARK - Estrellas parpadeando con nebulosas (Optimizado)
+// 🌌 TEMA OSCURO — cielo profundo
 // ============================================
+// Tres capas de estrellas a distinta distancia que se desplazan a distinta velocidad (paralaje),
+// titilan, y cada tanto una estrella fugaz. Una nebulosa azul muy tenue le da profundidad.
+import { quieto } from "./shader";
 
-export function createDarkAnimation(ctx, canvas) {
-    let animId = null;
-    let stopped = false;
+export function createDarkAnimation(canvas) {
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    let id = null, t = 0;
 
-    // Estrellas de diferentes tamaños y brillos
-    const stars = Array.from({ length: 150 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        size: 0.5 + Math.random() * 2.5,
-        alpha: Math.random(),
-        speed: 0.005 + Math.random() * 0.015,
-        dir: Math.random() > 0.5 ? 1 : -1,
-        color: Math.random() > 0.9 ? "rgba(200, 220, 255," : "rgba(255, 255, 255,"
+    const fondo = document.createElement("canvas");
+    fondo.width = W;
+    fondo.height = H;
+    const f = fondo.getContext("2d");
+    const cielo = f.createLinearGradient(0, 0, 0, H);
+    cielo.addColorStop(0, "#070a14");
+    cielo.addColorStop(1, "#0e1322");
+    f.fillStyle = cielo;
+    f.fillRect(0, 0, W, H);
+    for (const [x, y, r, color] of [[0.22, 0.3, 0.55, "56, 120, 220"], [0.78, 0.72, 0.5, "90, 70, 200"]]) {
+        const g = f.createRadialGradient(W * x, H * y, 0, W * x, H * y, Math.max(W, H) * r);
+        g.addColorStop(0, `rgba(${color}, 0.09)`);
+        g.addColorStop(1, `rgba(${color}, 0)`);
+        f.fillStyle = g;
+        f.fillRect(0, 0, W, H);
+    }
+
+    const densidad = (W * H) / 9000;
+    const capas = [0.25, 0.55, 1].map((z) => ({
+        z,
+        estrellas: Array.from({ length: Math.round(densidad * (1.4 - z)) + 8 }, () => ({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            fase: Math.random() * Math.PI * 2,
+            tono: Math.random() < 0.2 ? "200, 220, 255" : Math.random() < 0.1 ? "255, 230, 200" : "235, 240, 255",
+        })),
     }));
+    let fugaz = null;
+    let proximaFugaz = 300 + Math.random() * 400;
 
-    // Nebulosas de fondo
-    const nebulae = Array.from({ length: 5 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        radius: 100 + Math.random() * 200,
-        hue: 220 + Math.random() * 60,
-        drift: (Math.random() - 0.5) * 0.3
-    }));
-
-    const animate = () => {
-        if (stopped) return;
-
-        // Fondo oscuro profundo con gradiente
-        const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        gradient.addColorStop(0, "#0a0a0f");
-        gradient.addColorStop(0.5, "#0f0f1a");
-        gradient.addColorStop(1, "#1a1a2e");
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Dibujar nebulosas
-        nebulae.forEach(n => {
-            n.x += n.drift;
-            if (n.x < -n.radius) n.x = canvas.width + n.radius;
-            if (n.x > canvas.width + n.radius) n.x = -n.radius;
-
-            const nebulaGradient = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.radius);
-            nebulaGradient.addColorStop(0, `hsla(${n.hue}, 60%, 50%, 0.08)`);
-            nebulaGradient.addColorStop(0.5, `hsla(${n.hue}, 70%, 60%, 0.04)`);
-            nebulaGradient.addColorStop(1, "transparent");
-
-            ctx.fillStyle = nebulaGradient;
-            ctx.beginPath();
-            ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-            ctx.fill();
-        });
-
-        // Dibujar estrellas
-        stars.forEach(p => {
-            p.alpha += p.speed * p.dir;
-            if (p.alpha >= 1 || p.alpha <= 0) p.dir *= -1;
-
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-
-            // Brillo especial para estrellas más grandes
-            if (p.size > 1.5) {
-                ctx.shadowBlur = 8;
-                ctx.shadowColor = "rgba(255, 255, 255, 0.8)";
-            } else {
-                ctx.shadowBlur = 0;
+    const cuadro = () => {
+        t += 1;
+        ctx.drawImage(fondo, 0, 0);
+        for (const { z, estrellas } of capas) {
+            for (const s of estrellas) {
+                s.x -= 0.04 + z * 0.12;
+                if (s.x < -2) s.x = W + 2;
+                const brillo = 0.35 + z * 0.4 + Math.sin(t * 0.03 + s.fase) * 0.25;
+                ctx.fillStyle = `rgba(${s.tono}, ${Math.max(0.05, brillo)})`;
+                const r = 0.5 + z * 1.1;
+                ctx.fillRect(s.x, s.y, r, r);
             }
-
-            ctx.fillStyle = `${p.color}${p.alpha * 0.9})`;
-            ctx.fill();
-            ctx.shadowBlur = 0;
-        });
-
-        // Estrellas fugaces ocasionales
-        if (Math.random() < 0.008) {
-            const startX = Math.random() * canvas.width;
-            const startY = Math.random() * canvas.height * 0.5;
-            const length = 50 + Math.random() * 100;
-            const angle = Math.PI / 4;
-
-            const trailGradient = ctx.createLinearGradient(
-                startX, startY,
-                startX + Math.cos(angle) * length,
-                startY + Math.sin(angle) * length
-            );
-            trailGradient.addColorStop(0, "rgba(255, 255, 255, 0)");
-            trailGradient.addColorStop(0.5, "rgba(255, 255, 255, 0.6)");
-            trailGradient.addColorStop(1, "rgba(255, 255, 255, 0)");
-
-            ctx.strokeStyle = trailGradient;
+        }
+        if (!fugaz && --proximaFugaz <= 0) {
+            fugaz = { x: Math.random() * W * 0.7 + W * 0.3, y: Math.random() * H * 0.4, vida: 1 };
+            proximaFugaz = 500 + Math.random() * 600;
+        }
+        if (fugaz) {
+            const largo = 90;
+            const g = ctx.createLinearGradient(fugaz.x, fugaz.y, fugaz.x + largo, fugaz.y - largo * 0.45);
+            g.addColorStop(0, `rgba(220, 235, 255, ${0.8 * fugaz.vida})`);
+            g.addColorStop(1, "rgba(220, 235, 255, 0)");
+            ctx.strokeStyle = g;
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(startX, startY);
-            ctx.lineTo(
-                startX + Math.cos(angle) * length,
-                startY + Math.sin(angle) * length
-            );
+            ctx.moveTo(fugaz.x, fugaz.y);
+            ctx.lineTo(fugaz.x + largo, fugaz.y - largo * 0.45);
             ctx.stroke();
+            fugaz.x -= 9;
+            fugaz.y += 4;
+            fugaz.vida -= 0.02;
+            if (fugaz.vida <= 0) fugaz = null;
         }
-
-        if (!stopped) animId = requestAnimationFrame(animate);
+        if (!quieto()) id = requestAnimationFrame(cuadro);
     };
+    cuadro();
 
-    animate();
-
-    return {
-        stop: () => {
-            stopped = true;
-            if (animId) cancelAnimationFrame(animId);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-    };
+    return { stop: () => cancelAnimationFrame(id) };
 }

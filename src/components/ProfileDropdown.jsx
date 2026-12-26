@@ -178,7 +178,7 @@ export default function ProfileDropdown({ isAdmin = false, socket = null }) {
                 onClick={() => setOpen(true)}
                 aria-haspopup="dialog"
                 aria-label="Tu perfil"
-                className="flex min-w-0 cursor-pointer items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-campo"
+                className="flex shrink-0 cursor-pointer items-center gap-2 rounded-full p-1 transition-colors hover:bg-campo sm:min-w-0 sm:shrink sm:pr-2"
             >
                 <Avatar valor={avatarActual} tamaño="size-8 text-lg" />
                 <span className="hidden min-w-0 text-left sm:block">

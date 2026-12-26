@@ -1,111 +1,28 @@
 // ============================================
-// 🌸 TEMA ROSA - Cascada de Flores Rosadas
+// 🌹 TEMA ROSA — seda en movimiento
 // ============================================
+// Pliegues de seda que ondulan despacio: capas de ondas cruzadas dan la forma y un brillo
+// en las crestas simula el reflejo de la tela. De vino oscuro a rosa, sin pasarse de claro.
+import { crearShader } from "./shader";
 
-export function createRosaAnimation(ctx, canvas) {
-    let animId = null;
-    let stopped = false;
-    let time = 0;
+const SEDA = `
+void main() {
+    vec2 uv = gl_FragCoord.xy / u_res;
+    vec2 p = gl_FragCoord.xy / u_res.y;
+    float t = u_t * 0.12;
+    float a = p.x * 1.3 + p.y * 0.9;
+    float w = sin(a * 3.0 + t + 1.5 * sin(p.y * 2.0 - t * 0.7));
+    w += 0.6 * sin(a * 5.3 - t * 1.3 + 2.0 * sin(p.x * 1.7 + t * 0.5));
+    w += 0.35 * sin((p.x - p.y) * 7.0 + t * 0.8);
+    w += 0.15 * sin(a * 13.0 + w * 2.0 - t * 1.6); // arrugas finas de la tela
+    w /= 2.1;
 
-    const petals = Array.from({ length: 75 }, () => createPetal());
+    vec3 col = mix(vec3(0.13, 0.025, 0.07), vec3(0.52, 0.13, 0.25), smoothstep(-0.8, 0.9, w));
+    col += vec3(1.0, 0.62, 0.70) * pow(0.5 + 0.5 * w, 4.0) * 0.3;
+    col *= 0.82 + 0.18 * fbm(p * 3.0 + t * 0.2);
 
-    function createPetal() {
-        return {
-            x: Math.random() * canvas.width,
-            y: -20 - Math.random() * canvas.height,
-            size: 6 + Math.random() * 11,
-            speedY: 1 + Math.random() * 2,
-            speedX: (Math.random() - 0.5) * 1,
-            rotation: Math.random() * Math.PI * 2,
-            rotationSpeed: (Math.random() - 0.5) * 0.1,
-            wobble: Math.random() * Math.PI * 2,
-            type: Math.floor(Math.random() * 3),
-            hue: 335 + Math.random() * 25,
-            lightness: 75 + Math.random() * 15
-        };
-    }
+    col *= 1.0 - 0.5 * length(uv - 0.5);
+    gl_FragColor = vec4(col, 1.0);
+}`;
 
-    const drawFlower = (p) => {
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rotation + Math.sin(time + p.wobble) * 0.4);
-        ctx.globalAlpha = 0.8;
-
-        const color = `hsl(${p.hue}, 80%, ${p.lightness}%)`;
-        ctx.fillStyle = color;
-
-        if (p.type === 0) {
-            // Flor de 5 pétalos
-            for (let i = 0; i < 5; i++) {
-                ctx.save();
-                ctx.rotate((Math.PI * 2 / 5) * i);
-                ctx.beginPath();
-                ctx.ellipse(0, -p.size * 0.5, p.size * 0.28, p.size * 0.5, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-            ctx.fillStyle = "#fff0c0";
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size * 0.12, 0, Math.PI * 2);
-            ctx.fill();
-        } else if (p.type === 1) {
-            // Pétalo simple
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.quadraticCurveTo(-p.size, -p.size, 0, -p.size * 1.4);
-            ctx.quadraticCurveTo(p.size, -p.size, 0, 0);
-            ctx.fill();
-        } else {
-            // Cerezo 4 pétalos
-            for (let i = 0; i < 4; i++) {
-                ctx.save();
-                ctx.rotate((Math.PI / 2) * i);
-                ctx.beginPath();
-                ctx.arc(p.size * 0.3, 0, p.size * 0.3, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-            ctx.fillStyle = "#fff";
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size * 0.1, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        ctx.restore();
-    };
-
-    const animate = () => {
-        if (stopped) return;
-        time += 0.015;
-
-        // Fondo rosa oscuro para contraste
-        const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        bgGrad.addColorStop(0, "#4a1025");
-        bgGrad.addColorStop(1, "#2d0a16");
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        petals.forEach(p => {
-            p.y += p.speedY;
-            p.x += p.speedX + Math.sin(time + p.wobble) * 1.2;
-            p.rotation += p.rotationSpeed;
-            if (p.y > canvas.height + 20) {
-                Object.assign(p, createPetal());
-                p.y = -20;
-            }
-            drawFlower(p);
-        });
-
-        if (!stopped) animId = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    return {
-        stop: () => {
-            stopped = true;
-            if (animId) cancelAnimationFrame(animId);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-    };
-}
+export const createRosaAnimation = (canvas) => crearShader(canvas, SEDA, { respaldo: "#3a1022" });

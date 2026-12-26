@@ -20,7 +20,7 @@ function sacarFoto(tema) {
         const canvas = document.createElement("canvas");
         canvas.width = ANCHO;
         canvas.height = ALTO;
-        const anim = tema.crear(canvas.getContext("2d"), canvas);
+        const anim = tema.crear(canvas);
         // Algunas animaciones (Rosa, Dark Pink) tardan en llenar el cuadro
         setTimeout(() => {
             resolve(canvas.toDataURL("image/webp", 0.7));
@@ -57,7 +57,7 @@ function MiniaturaTema({ tema, viva }) {
         const canvas = canvasRef.current;
         canvas.width = ANCHO;
         canvas.height = ALTO;
-        const anim = tema.crear(canvas.getContext("2d"), canvas);
+        const anim = tema.crear(canvas);
         return () => anim?.stop();
     }, [tema, viva]);
 

@@ -310,7 +310,7 @@ export default function Chat() {
             <div
                 ref={mensajesRef}
                 onScroll={handleScroll}
-                className="flex flex-1 flex-col overflow-y-auto px-3 py-2"
+                className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 py-2"
                 style={{ overscrollBehavior: "contain" }}
             >
                 {/* mt-auto apila los mensajes desde abajo, como en cualquier chat */}

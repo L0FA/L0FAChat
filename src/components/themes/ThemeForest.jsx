@@ -1,173 +1,121 @@
 // ============================================
-// 🌲 TEMA FOREST - Bosque Vivo con Luciérnagas
+// 🌲 TEMA BOSQUE — bosque de noche
 // ============================================
+// Tres filas de pinos recortados contra un cielo verde azulado con luna, bancos de niebla que se
+// deslizan entre las filas y luciérnagas que deambulan y laten. Pinos y cielo se dibujan una vez.
+import { quieto } from "./shader";
 
-export function createForestAnimation(ctx, canvas) {
-    let animId = null;
-    let stopped = false;
-    let time = 0;
+const azar = (min, max) => min + Math.random() * (max - min);
 
-    // Canvas estático para árboles
-    const treeCanvas = document.createElement("canvas");
-    treeCanvas.width = canvas.width;
-    treeCanvas.height = canvas.height;
-    const tCtx = treeCanvas.getContext("2d");
-
-    const trees = [];
-    for (let i = 0; i < 40; i++) {
-        trees.push({
-            x: Math.random() * canvas.width,
-            depth: 0.15 + Math.random() * 0.85,
-            size: 80 + Math.random() * 120
-        });
+function pino(f, x, base, alto, color) {
+    const ancho = alto * 0.42;
+    f.fillStyle = color;
+    f.beginPath();
+    // Tres pisos de ramas, cada uno un poco más angosto que el de abajo
+    for (let i = 0; i < 3; i++) {
+        const arriba = base - alto * (0.38 + i * 0.27);
+        const abajo = base - alto * (i * 0.27);
+        const a = ancho * (1 - i * 0.24);
+        f.moveTo(x, arriba - alto * 0.12);
+        f.lineTo(x + a / 2, abajo);
+        f.lineTo(x - a / 2, abajo);
+        f.closePath();
     }
+    f.fill();
+    f.fillRect(x - alto * 0.02, base - alto * 0.05, alto * 0.04, alto * 0.08);
+}
 
-    const drawTreeStatic = (x, y, angle, length, width, depth, branchLevel) => {
-        if (length < 8) return;
+export function createForestAnimation(canvas) {
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    let id = null, t = 0;
 
-        tCtx.beginPath();
-        tCtx.moveTo(x, y);
-        const nextX = x + Math.cos(angle) * length;
-        const nextY = y + Math.sin(angle) * length;
-        tCtx.lineTo(nextX, nextY);
-        
-        const green = 20 + Math.floor(depth * 40);
-        tCtx.lineWidth = width;
-        tCtx.strokeStyle = `rgba(${10 + branchLevel * 5}, ${green}, ${10}, ${depth * 0.9})`;
-        tCtx.lineCap = "round";
-        tCtx.stroke();
-
-        // Hojas en las puntas
-        if (length < 25 && branchLevel > 2) {
-            const leafColors = [
-                `rgba(30, ${80 + Math.random() * 60}, 20, ${depth * 0.7})`,
-                `rgba(50, ${100 + Math.random() * 50}, 30, ${depth * 0.6})`,
-                `rgba(20, ${70 + Math.random() * 40}, 15, ${depth * 0.5})`
-            ];
-            tCtx.fillStyle = leafColors[Math.floor(Math.random() * 3)];
-            tCtx.beginPath();
-            tCtx.arc(nextX, nextY, 4 + Math.random() * 8, 0, Math.PI * 2);
-            tCtx.fill();
-        }
-
-        drawTreeStatic(nextX, nextY, angle - 0.3 - Math.random() * 0.2, length * 0.72, width * 0.6, depth, branchLevel + 1);
-        drawTreeStatic(nextX, nextY, angle + 0.3 + Math.random() * 0.2, length * 0.72, width * 0.6, depth, branchLevel + 1);
+    const capa = () => {
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        return c;
     };
+    const cielo = capa();
+    const f = cielo.getContext("2d");
+    const g = f.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#04100d");
+    g.addColorStop(0.6, "#0a2420");
+    g.addColorStop(1, "#06140f");
+    f.fillStyle = g;
+    f.fillRect(0, 0, W, H);
+    const halo = f.createRadialGradient(W * 0.74, H * 0.18, 0, W * 0.74, H * 0.18, Math.min(W, H) * 0.35);
+    halo.addColorStop(0, "rgba(210, 240, 225, 0.22)");
+    halo.addColorStop(1, "rgba(210, 240, 225, 0)");
+    f.fillStyle = halo;
+    f.fillRect(0, 0, W, H);
+    f.fillStyle = "rgba(225, 245, 235, 0.85)";
+    f.beginPath();
+    f.arc(W * 0.74, H * 0.18, Math.min(W, H) * 0.035, 0, Math.PI * 2);
+    f.fill();
 
-    // Pre-dibujar
-    trees.sort((a, b) => a.depth - b.depth).forEach(t => {
-        drawTreeStatic(t.x, canvas.height, -Math.PI / 2, t.size * t.depth, 12 * t.depth, t.depth, 0);
-        tCtx.fillStyle = `rgba(80, 100, 80, 0.015)`;
-        tCtx.fillRect(0, 0, canvas.width, canvas.height);
+    // Filas de pinos: lejana (más clara, chica) a cercana (casi negra, grande)
+    const filas = [
+        { base: H * 0.78, alto: [H * 0.18, H * 0.3], color: "#0b2721", paso: [18, 34] },
+        { base: H * 0.9, alto: [H * 0.26, H * 0.42], color: "#09221b", paso: [26, 48] },
+        { base: H * 1.02, alto: [H * 0.38, H * 0.6], color: "#030c09", paso: [40, 80] },
+    ].map((fila) => {
+        const c = capa();
+        const fc = c.getContext("2d");
+        for (let x = -30; x < W + 30; x += azar(...fila.paso)) pino(fc, x, fila.base + azar(-8, 8), azar(...fila.alto), fila.color);
+        fc.fillStyle = fila.color;
+        fc.fillRect(0, fila.base, W, H);
+        return c;
     });
 
-    // Hojas que caen
-    const leaves = Array.from({ length: 50 }, () => ({
-        x: Math.random() * canvas.width,
-        y: -20 - Math.random() * canvas.height,
-        size: 2 + Math.random() * 4,
-        speedY: 0.3 + Math.random() * 0.7,
-        speedX: (Math.random() - 0.5) * 0.8,
-        wobble: Math.random() * Math.PI * 2,
-        hue: 80 + Math.random() * 60, // Verde a amarillo
-        sat: 40 + Math.random() * 40
+    // Luciérnaga: un brillo pre-dibujado que se estampa con distinta opacidad
+    const brillo = document.createElement("canvas");
+    brillo.width = brillo.height = 24;
+    const b = brillo.getContext("2d");
+    const gb = b.createRadialGradient(12, 12, 0, 12, 12, 12);
+    gb.addColorStop(0, "rgba(220, 255, 150, 1)");
+    gb.addColorStop(0.25, "rgba(170, 255, 120, 0.55)");
+    gb.addColorStop(1, "rgba(120, 255, 100, 0)");
+    b.fillStyle = gb;
+    b.fillRect(0, 0, 24, 24);
+    const luciernagas = Array.from({ length: Math.round((W * H) / 40000) + 14 }, () => ({
+        x: Math.random() * W,
+        y: azar(H * 0.45, H),
+        fase: Math.random() * 10,
+        vel: azar(0.2, 0.5),
     }));
 
-    // Luciérnagas
-    const fireflies = Array.from({ length: 25 }, () => ({
-        x: Math.random() * canvas.width,
-        y: canvas.height * 0.3 + Math.random() * canvas.height * 0.6,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.3 + Math.random() * 0.5,
-        dx: (Math.random() - 0.5) * 0.4,
-        dy: (Math.random() - 0.5) * 0.3
-    }));
-
-    const animate = () => {
-        if (stopped) return;
-        time += 0.015;
-
-        // Fondo
-        const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        bg.addColorStop(0, "#020a02");
-        bg.addColorStop(0.4, "#051005");
-        bg.addColorStop(1, "#030803");
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Árboles estáticos
-        ctx.drawImage(treeCanvas, 0, 0);
-
-        // Hojas cayendo
-        leaves.forEach(l => {
-            l.y += l.speedY;
-            l.x += l.speedX + Math.sin(time * 2 + l.wobble) * 0.8;
-            if (l.y > canvas.height + 10) { l.y = -10; l.x = Math.random() * canvas.width; }
-
-            ctx.fillStyle = `hsla(${l.hue}, ${l.sat}%, 35%, 0.6)`;
-            ctx.save();
-            ctx.translate(l.x, l.y);
-            ctx.rotate(Math.sin(time + l.wobble) * 0.5);
-            ctx.beginPath();
-            ctx.ellipse(0, 0, l.size, l.size * 0.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        });
-
-        // Luciérnagas (brillo pulsante)
-        fireflies.forEach(f => {
-            f.x += f.dx + Math.sin(time + f.phase) * 0.3;
-            f.y += f.dy + Math.cos(time * 0.7 + f.phase) * 0.2;
-            if (f.x < 0 || f.x > canvas.width) f.dx *= -1;
-            if (f.y < canvas.height * 0.2 || f.y > canvas.height) f.dy *= -1;
-
-            const glow = 0.3 + Math.sin(time * 3 + f.phase) * 0.7;
-            if (glow > 0) {
-                const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 12);
-                grad.addColorStop(0, `rgba(200, 255, 100, ${glow * 0.8})`);
-                grad.addColorStop(1, `rgba(100, 200, 50, 0)`);
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(f.x, f.y, 12, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = `rgba(255, 255, 200, ${glow})`;
-                ctx.beginPath();
-                ctx.arc(f.x, f.y, 2, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        });
-
-        // Neblina sutil
-        ctx.fillStyle = `rgba(60, 80, 60, ${0.03 + Math.sin(time * 0.5) * 0.01})`;
-        ctx.fillRect(0, canvas.height * 0.5, canvas.width, canvas.height * 0.5);
-
-        // Efecto de ventisca (rayas horizontales de viento)
-        ctx.save();
-        ctx.globalAlpha = 0.06;
-        ctx.strokeStyle = "rgba(180, 200, 180, 1)";
-        ctx.lineWidth = 1;
-        for (let i = 0; i < 12; i++) {
-            const baseY = (canvas.height * 0.3) + (i * canvas.height * 0.06);
-            const offsetX = (time * 80 + i * 200) % (canvas.width + 300) - 150;
-            const len = 60 + Math.sin(time + i) * 30;
-            ctx.beginPath();
-            ctx.moveTo(offsetX, baseY + Math.sin(time * 2 + i) * 8);
-            ctx.lineTo(offsetX + len, baseY + Math.sin(time * 2 + i + 1) * 5);
-            ctx.stroke();
-        }
-        ctx.restore();
-
-        if (!stopped) animId = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    return {
-        stop: () => {
-            stopped = true;
-            if (animId) cancelAnimationFrame(animId);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const niebla = (y, alfa, velocidad) => {
+        const desplazar = (t * velocidad) % (W * 2);
+        for (let i = -1; i < 2; i++) {
+            const x = i * W * 2 - desplazar + W;
+            const gn = ctx.createRadialGradient(x, y, 0, x, y, W * 0.9);
+            gn.addColorStop(0, `rgba(170, 210, 195, ${alfa})`);
+            gn.addColorStop(1, "rgba(170, 210, 195, 0)");
+            ctx.fillStyle = gn;
+            ctx.fillRect(0, y - H * 0.2, W, H * 0.4);
         }
     };
+
+    const cuadro = () => {
+        t += 1;
+        ctx.drawImage(cielo, 0, 0);
+        ctx.drawImage(filas[0], 0, 0);
+        niebla(H * 0.78, 0.07, 0.25);
+        ctx.drawImage(filas[1], 0, 0);
+        niebla(H * 0.9, 0.08, 0.4);
+        for (const l of luciernagas) {
+            l.x += Math.sin(t * 0.01 * l.vel + l.fase) * 0.6;
+            l.y += Math.cos(t * 0.013 * l.vel + l.fase * 1.3) * 0.4;
+            const pulso = Math.max(0, Math.sin(t * 0.04 + l.fase));
+            ctx.globalAlpha = 0.15 + pulso * 0.85;
+            ctx.drawImage(brillo, l.x - 12, l.y - 12);
+        }
+        ctx.globalAlpha = 1;
+        ctx.drawImage(filas[2], 0, 0);
+        if (!quieto()) id = requestAnimationFrame(cuadro);
+    };
+    cuadro();
+
+    return { stop: () => cancelAnimationFrame(id) };
 }
